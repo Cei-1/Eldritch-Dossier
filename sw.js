@@ -1,5 +1,5 @@
-const CACHE_NAME = 'eldritch-shell-v42';
-const RUNTIME_CACHE = 'eldritch-runtime-v42';
+const CACHE_NAME = 'eldritch-shell-v43';
+const RUNTIME_CACHE = 'eldritch-runtime-v43';
 
 const APP_SHELL = [
   './',
@@ -58,6 +58,17 @@ async function networkFirst(request) {
   }
 }
 
+async function cacheFirst(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok || response.type === 'opaque') {
+    const cache = await caches.open(RUNTIME_CACHE);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
 async function staleWhileRevalidate(request) {
   const cached = await caches.match(request);
   const update = fetch(request).then(async (response) => {
@@ -75,6 +86,13 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+  // Imágenes del bucket público: nombres únicos e inmutables, se sirven desde
+  // caché para ahorrar transferencia de Supabase y verse sin conexión.
+  if (isSupabaseRequest(url) && url.pathname.includes('/storage/v1/object/public/')) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+
   if (isSupabaseRequest(url)) {
     event.respondWith(fetch(request));
     return;

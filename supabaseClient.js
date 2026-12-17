@@ -307,6 +307,84 @@ async function supaUpsertCreature(creatureData, isEditing, currentUsername) {
 }
 
 // ============================================================
+//  IMÁGENES  (Supabase Storage, bucket público "bestias")
+// ============================================================
+// Cada imagen se guarda en dos tamaños: la principal (~1200 px) y una
+// miniatura (~480 px) con el mismo nombre más "-thumb". La miniatura se deduce
+// de la URL principal, así que en la base de datos sólo se guarda imagen_url.
+
+var SUPA_IMAGE_BUCKET = 'bestias';
+var SUPA_IMAGE_MAIN_SIZE = 1200;
+var SUPA_IMAGE_THUMB_SIZE = 480;
+
+function supaResizeImage(source, maxSize, quality) {
+  var scale = Math.min(1, maxSize / Math.max(source.width, source.height));
+  var canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  var ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+  return new Promise(function (resolve, reject) {
+    canvas.toBlob(function (blob) {
+      if (!blob) return reject(new Error('No se pudo procesar la imagen.'));
+      // Navegadores sin codificador WebP devuelven PNG: en ese caso usar JPEG.
+      if (blob.type === 'image/webp') return resolve(blob);
+      canvas.toBlob(function (jpeg) {
+        jpeg ? resolve(jpeg) : reject(new Error('No se pudo procesar la imagen.'));
+      }, 'image/jpeg', quality);
+    }, 'image/webp', quality);
+  });
+}
+
+async function supaLoadImageSource(file) {
+  if (window.createImageBitmap) {
+    try {
+      return await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch (_error) { /* se intenta con <img> */ }
+  }
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('El archivo no es una imagen válida.')); };
+    img.src = url;
+  });
+}
+
+// Comprime y sube una imagen. Devuelve la URL pública de la versión principal.
+async function supaUploadCreatureImage(file, creatureId) {
+  if (!file || !/^image\//.test(file.type)) {
+    throw new Error('Selecciona un archivo de imagen (JPG, PNG o WebP).');
+  }
+
+  var source = await supaLoadImageSource(file);
+  var main = await supaResizeImage(source, SUPA_IMAGE_MAIN_SIZE, 0.8);
+  var thumb = await supaResizeImage(source, SUPA_IMAGE_THUMB_SIZE, 0.72);
+  if (source.close) source.close();
+
+  var ext = main.type === 'image/webp' ? 'webp' : 'jpg';
+  var folder = String(creatureId || 'nuevos').replace(/[^A-Za-z0-9_-]/g, '');
+  var base = folder + '/' + Date.now();
+  var storage = window._supabase.storage.from(SUPA_IMAGE_BUCKET);
+
+  var upMain = await storage.upload(base + '.' + ext, main, { contentType: main.type, cacheControl: '31536000' });
+  if (upMain.error) throw supaFriendlyError(upMain.error);
+  var upThumb = await storage.upload(base + '-thumb.' + ext, thumb, { contentType: thumb.type, cacheControl: '31536000' });
+  if (upThumb.error) throw supaFriendlyError(upThumb.error);
+
+  return storage.getPublicUrl(base + '.' + ext).data.publicUrl;
+}
+
+// URL de la miniatura para imágenes del bucket; cualquier otra URL se devuelve igual.
+function supaThumbUrl(url) {
+  if (!url || url.indexOf('/storage/v1/object/public/' + SUPA_IMAGE_BUCKET + '/') === -1) return url;
+  if (/-thumb\.(webp|jpg)$/.test(url)) return url;
+  return url.replace(/\.(webp|jpg)$/, '-thumb.$1');
+}
+
+// ============================================================
 //  DELETE CREATURE
 // ============================================================
 

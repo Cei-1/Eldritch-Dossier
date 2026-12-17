@@ -4048,7 +4048,7 @@
               {/* Imagen con fade hacia la derecha */}
               <div className="w-full md:w-48 h-40 md:h-auto relative overflow-hidden shrink-0">
                 <img
-                  src={creature.imagen_url}
+                  src={supaThumbUrl(creature.imagen_url)}
                   alt={`Imagen de ${creature.nombre}`}
                   loading="lazy"
                   decoding="async"
@@ -4337,6 +4337,27 @@
         // Config migrado a Supabase (ver supabaseClient.js)
 
         const [isEditing, setIsEditing] = useState(false);
+        const [imageUploading, setImageUploading] = useState(false);
+
+        // Comprime la imagen en el navegador y la sube a Supabase Storage.
+        const handleImageUpload = async (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = "";
+          if (!file) return;
+          setImageUploading(true);
+          try {
+            const url = await supaUploadCreatureImage(
+              file,
+              isEditing ? formData.id : "",
+            );
+            setFormData((prev) => ({ ...prev, imagen_url: url }));
+            showToast("📷 Imagen optimizada y subida");
+          } catch (err) {
+            showToast(`Error al subir imagen: ${err.message}`, "error");
+          } finally {
+            setImageUploading(false);
+          }
+        };
         const [formData, setFormData] = useState({
           id: "",
           nombre: "",
@@ -6100,7 +6121,7 @@
                                 className={`dossier-card-image relative overflow-hidden bg-emerald-950/5 ${c.nivel_peligro === "Absoluto" ? "card-img-wrap" : ""}`}
                               >
                                 <img
-                                  src={c.imagen_url}
+                                  src={supaThumbUrl(c.imagen_url)}
                                   alt={`Imagen de ${c.nombre}`}
                                   loading="lazy"
                                   decoding="async"
@@ -6287,10 +6308,28 @@
                     </fieldset>
                     <div>
                       <label className="text-[9px] uppercase font-black text-emerald-900 block mb-1 tracking-widest italic">
-                        Captura Visual (URL)
+                        Captura Visual
                       </label>
+                      <label
+                        className={`mb-2 flex items-center justify-center gap-2 border border-dashed border-emerald-700 p-3 text-[10px] uppercase font-black tracking-widest text-emerald-400 hover:border-emerald-400 hover:bg-emerald-950/20 transition-colors ${imageUploading ? "opacity-60 cursor-wait" : "cursor-pointer"}`}
+                      >
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          disabled={imageUploading}
+                          onChange={handleImageUpload}
+                        />
+                        {imageUploading
+                          ? "[ Optimizando y subiendo... ]"
+                          : "[ Subir imagen desde el dispositivo ]"}
+                      </label>
+                      <p className="text-[8px] text-emerald-800 uppercase leading-relaxed mb-2">
+                        Se convierte a WebP y se genera una miniatura automáticamente. También puedes pegar una URL.
+                      </p>
                       <input
                         required
+                        placeholder="https://..."
                         className="w-full bg-emerald-950/10 border border-emerald-900 p-3 text-xs text-emerald-400 outline-none focus:border-emerald-500"
                         value={formData.imagen_url}
                         onChange={(e) =>
