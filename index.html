@@ -6576,13 +6576,14 @@
               className="fixed inset-0 z-[150] flex items-center justify-center p-0 md:p-8"
               style={{ touchAction: declassPhase === 0 ? "none" : "pan-y" }}
               onTouchStart={(e) => {
-                if (declassPhase !== 0) handleSwipeStart(e);
+                // Con la imagen ampliada, los gestos son para mover/zoom, no para cambiar de criatura.
+                if (declassPhase !== 0 && !zoomImage) handleSwipeStart(e);
               }}
               onTouchMove={(e) => {
                 if (declassPhase === 0) e.preventDefault();
               }}
               onTouchEnd={(e) => {
-                if (declassPhase !== 0) handleSwipeEnd(e);
+                if (declassPhase !== 0 && !zoomImage) handleSwipeEnd(e);
               }}
             >
                 <div
