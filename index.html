@@ -4101,7 +4101,8 @@
                   <p
                     className="text-sm text-emerald-800/60 leading-relaxed italic font-serif text-justify line-clamp-5 group-hover:text-emerald-700 transition-colors"
                     dangerouslySetInnerHTML={{
-                      __html: creature.historia.replace(/<[^>]*>/g, ""),
+                      // Las etiquetas se cambian por un espacio para que "Ritual:" no se pegue al texto siguiente.
+                      __html: creature.historia.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").replace(/\s+([:.,;])/g, "$1").trim(),
                     }}
                   />
                 </div>
@@ -4539,7 +4540,10 @@
         useEffect(() => {
           // Push una sola entrada centinela al montar la app
           if (!backGuardPushed.current) {
-            history.pushState({ eldritchGuard: true }, "");
+            // La entrada base queda sin #ID: así Atrás nunca reabre un expediente.
+            const fullUrl = window.location.href;
+            history.replaceState(history.state, "", window.location.pathname + window.location.search);
+            history.pushState({ eldritchGuard: true }, "", fullUrl);
             backGuardPushed.current = true;
           }
         }, []);
@@ -5326,9 +5330,10 @@
                 ...(c.tags || []),
               ]
                 .filter(Boolean)
-                .join(" ")
-                .toLowerCase();
-              if (!searchableContent.includes(search.trim().toLowerCase())) return false;
+                .join(" ");
+              // Sin acentos ni mayúsculas: "ahuizotl" encuentra "Ahuízotl".
+              const fold = (v) => String(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+              if (!fold(searchableContent).includes(fold(search.trim()))) return false;
             }
             if (filterMito) {
               const m = c.origen?.mitologia;
@@ -5450,6 +5455,55 @@
           setDeclassPhase(0);
           setSelectedCreature(creature);
         }, []);
+
+        // --- ENLACE POR EXPEDIENTE (#ID) ---
+        // La dirección refleja el expediente abierto, para poder compartirlo.
+        // Se usa replaceState para no romper la guardia del botón Atrás.
+        const openFromHash = useCallback(() => {
+          const id = decodeURIComponent(window.location.hash.slice(1));
+          if (!id) return;
+          const target = creatures.find((c) => c.id === id && c.status !== "deleted");
+          if (target && target.id !== selectedCreature?.id) {
+            setView("explorer");
+            setDeclassPhase(0);
+            setSelectedCreature(target);
+          }
+        }, [creatures, selectedCreature?.id]);
+
+        const hashChecked = useRef(false);
+        useEffect(() => {
+          if (hashChecked.current || !dataReady || !creatures.length) return;
+          hashChecked.current = true;
+          openFromHash();
+        }, [dataReady, creatures, openFromHash]);
+
+        useEffect(() => {
+          window.addEventListener("hashchange", openFromHash);
+          return () => window.removeEventListener("hashchange", openFromHash);
+        }, [openFromHash]);
+
+        useEffect(() => {
+          if (!hashChecked.current) return;
+          const wanted = selectedCreature ? `#${encodeURIComponent(selectedCreature.id)}` : "";
+          if (window.location.hash === wanted) return;
+          const url = window.location.pathname + window.location.search + wanted;
+          history.replaceState(history.state, "", url);
+        }, [selectedCreature?.id]);
+
+        // --- ESCAPE CIERRA LA IMAGEN AMPLIADA O EL EXPEDIENTE ---
+        useEffect(() => {
+          const onKey = (e) => {
+            if (e.key !== "Escape") return;
+            if (zoomImage) {
+              setZoomImage(null);
+            } else if (selectedCreature) {
+              setSelectedCreature(null);
+              setDeclassPhase(-1);
+            }
+          };
+          document.addEventListener("keydown", onKey);
+          return () => document.removeEventListener("keydown", onKey);
+        }, [zoomImage, selectedCreature]);
         const handleSwipeStart = (e) => {
           const t = e.touches[0];
           swipeRef.current = { startX: t.clientX, startY: t.clientY };
