@@ -2808,7 +2808,13 @@
   <body>
     <div class="crt-overlay"></div>
     <div class="scanline"></div>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Se ve mientras el navegador descarga y compila la app; React lo reemplaza al arrancar. -->
+      <div style="min-height:100vh;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'JetBrains Mono',ui-monospace,monospace;color:#10b981;text-transform:uppercase;font-weight:900;letter-spacing:.2em;font-size:11px;padding:0 24px;">
+        <div>&gt; INICIANDO_SISTEMA_ELDRITCH...</div>
+        <div style="margin-top:24px;font-size:9px;letter-spacing:.5em;color:#064e3b;">Eldritch_Dossier</div>
+      </div>
+    </div>
 
     <script type="text/babel">
       const { useState, useEffect, useMemo, useCallback, useRef } = React;
@@ -2862,6 +2868,11 @@
       }
 
       // --- DECLASSIFY ACCESS OVERLAY ---
+      // Expedientes ya abiertos en esta visita: la segunda vez la animación es corta.
+      const seenDossiers = new Set();
+      const prefersReducedMotion = () =>
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
       const DeclassifyOverlay = ({ creatureId, dangerLevel, onComplete }) => {
         const isDanger = ["Extremo", "Absoluto"].includes(dangerLevel);
         const isAbsoluto = dangerLevel === "Absoluto";
@@ -2880,6 +2891,12 @@
           : isDanger
             ? `AMENAZA_${dangerLevel?.toUpperCase().replace(" ", "_")} // PROTOCOLO_ROJO`
             : "CIFRADO_ELDRITCH // NIVEL_ACCESO_4";
+        const finished = useRef(false);
+        const finish = () => {
+          if (finished.current) return;
+          finished.current = true;
+          onComplete();
+        };
         const line1 = useScrambleText(line1Text, true, 800);
         const line2 = useScrambleText(
           creatureId || "ED-000000-000",
@@ -2900,9 +2917,11 @@
           const glitchAudio = new Audio("./assets/audio/Glitch.mp3");
           glitchAudio.volume = 0.5;
           glitchAudio.play().catch(() => {});
+          const quick = seenDossiers.has(creatureId) || prefersReducedMotion();
+          seenDossiers.add(creatureId);
           const timer = setTimeout(
-            () => onComplete(),
-            isAbsoluto ? 2800 : isDanger ? 2200 : 1800,
+            finish,
+            quick ? 600 : isAbsoluto ? 2800 : isDanger ? 2200 : 1800,
           );
           return () => clearTimeout(timer);
         }, []);
@@ -2945,7 +2964,9 @@
 
         return (
           <div
-            className={`absolute inset-0 z-50 bg-black flex flex-col items-center justify-center gap-4 ${isAbsoluto ? "modal-absoluto-shake" : ""}`}
+            onClick={finish}
+            title="Toca para saltar"
+            className={`absolute inset-0 z-50 bg-black flex flex-col items-center justify-center gap-4 cursor-pointer ${isAbsoluto ? "modal-absoluto-shake" : ""}`}
           >
             <div
               className={`text-[10px] font-black uppercase tracking-[0.5em] animate-pulse ${headerCls}`}
@@ -3994,7 +4015,17 @@
       };
 
       // --- TERMINAL BOOT LOADING ---
+      const BOOT_SEEN_KEY = "eldritch_boot_seen";
+
       const TerminalBoot = ({ onComplete }) => {
+        // Primera visita: secuencia completa. Después: versión rápida (todo el texto ya visible).
+        const quick = useMemo(() => {
+          try {
+            return localStorage.getItem(BOOT_SEEN_KEY) === "1" || prefersReducedMotion();
+          } catch {
+            return false;
+          }
+        }, []);
         const lines = [
           { text: "> INICIANDO_SISTEMA_ELDRITCH...", delay: 0 },
           { text: "> VERIFICANDO_CIFRADO...", delay: 400 },
@@ -4003,20 +4034,37 @@
           { text: "> SINCRONIZANDO_ARCHIVOS...", delay: 1700 },
           { text: "> CONEXIÓN_ESTABLECIDA", delay: 2200 },
         ];
-        const [visibleLines, setVisibleLines] = useState(0);
+        const [visibleLines, setVisibleLines] = useState(quick ? lines.length : 0);
         const [done, setDone] = useState(false);
         useEffect(() => {
-          lines.forEach((_, i) => {
-            setTimeout(() => setVisibleLines(i + 1), lines[i].delay);
-          });
-          setTimeout(() => setDone(true), 2800);
+          const timers = quick
+            ? []
+            : lines.map((l, i) => setTimeout(() => setVisibleLines(i + 1), l.delay));
+          timers.push(setTimeout(() => setDone(true), quick ? 250 : 2800));
+          const skip = () => {
+            setVisibleLines(lines.length);
+            setDone(true);
+          };
+          window.addEventListener("keydown", skip);
+          return () => {
+            timers.forEach(clearTimeout);
+            window.removeEventListener("keydown", skip);
+          };
         }, []);
         useEffect(() => {
-          if (done && onComplete) onComplete();
+          if (!done) return;
+          try {
+            localStorage.setItem(BOOT_SEEN_KEY, "1");
+          } catch {}
+          if (onComplete) onComplete();
         }, [done]);
         return (
           <div
-            className={`min-h-screen bg-black flex flex-col items-center justify-center relative z-50 px-6 transition-opacity duration-500 ${done ? "opacity-0" : "opacity-100"}`}
+            onClick={() => {
+              setVisibleLines(lines.length);
+              setDone(true);
+            }}
+            className={`min-h-screen bg-black flex flex-col items-center justify-center relative z-50 px-6 transition-opacity duration-500 cursor-pointer ${done && !quick ? "opacity-0" : "opacity-100"}`}
           >
             <div className="max-w-md w-full space-y-2 mb-8">
               {lines.slice(0, visibleLines).map((l, i) => (
@@ -4054,6 +4102,11 @@
             <div className="mt-6 text-[9px] text-emerald-950 font-black uppercase tracking-[0.5em] animate-pulse">
               Eldritch_Dossier
             </div>
+            {!quick && !done && (
+              <div className="absolute bottom-8 text-[8px] text-emerald-900 font-black uppercase tracking-[0.4em]">
+                [ Toca para saltar ]
+              </div>
+            )}
           </div>
         );
       };
