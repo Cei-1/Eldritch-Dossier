@@ -1746,7 +1746,8 @@
         letter-spacing: 0.24em;
       }
 
-      .sidebar-field select {
+      .sidebar-field select,
+      .sidebar-field input {
         width: 100%;
         min-width: 0;
         padding: 0 10px;
@@ -1760,7 +1761,20 @@
         text-overflow: ellipsis;
       }
 
-      .sidebar-field select:hover {
+      .sidebar-field input {
+        min-height: 38px;
+        background: #000;
+        cursor: text;
+      }
+
+      .sidebar-field input::placeholder,
+      .mobile-filter-select::placeholder,
+      .atlas-filters input::placeholder {
+        color: rgb(var(--c-e800));
+      }
+
+      .sidebar-field select:hover,
+      .sidebar-field input:hover {
         border-color: rgb(var(--c-e600));
       }
 
@@ -2800,6 +2814,11 @@
       const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
       // --- SCRAMBLE TEXT HOOK ---
+      // Texto sin acentos ni mayúsculas, para comparar búsquedas.
+      const foldText = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      // Nombre de una habilidad: lo que va antes de ":" ("Vuelo: puede volar..." → "Vuelo").
+      const abilityName = (ability) => String(ability || "").split(":")[0].trim();
+
       // Muestra la animación de cifrado solo a la vista; los lectores de pantalla leen el texto real.
       const Scrambled = ({ text, display }) => (
         <>
@@ -5105,7 +5124,8 @@
           const abilities = new Set();
           creatures.forEach((creature) => {
             (creature.habilidades || []).forEach((ability) => {
-              if (ability) abilities.add(ability);
+              const name = abilityName(ability);
+              if (name) abilities.add(name);
             });
           });
           return [...abilities].sort((a, b) => a.localeCompare(b));
@@ -5376,8 +5396,10 @@
             }
             if (filterDanger && c.nivel_peligro !== filterDanger) return false;
             if (
-              filterAbility &&
-              !(c.habilidades || []).some((ability) => ability === filterAbility)
+              filterAbility.trim() &&
+              !(c.habilidades || []).some((ability) =>
+                foldText(abilityName(ability)).includes(foldText(filterAbility.trim())),
+              )
             )
               return false;
             return true;
@@ -5456,7 +5478,7 @@
         const activeFilterCount =
           (filterMito ? 1 : 0) +
           (filterDanger ? 1 : 0) +
-          (filterAbility ? 1 : 0);
+          (filterAbility.trim() ? 1 : 0);
         const clearAllFilters = () => {
           setSearch("");
           setFilterMito("");
@@ -5969,20 +5991,16 @@
                       </label>
                       <label className="sidebar-field">
                         <span>Habilidad</span>
-                        <select
+                        <input
+                          type="search"
+                          list="ability-suggestions"
+                          placeholder="Escribe: vuelo, fuerza..."
                           value={filterAbility}
                           onChange={(e) => {
                             setFilterAbility(e.target.value);
                             setPage(1);
                           }}
-                        >
-                          <option value="">Todas</option>
-                          {allAbilities.map((ability) => (
-                            <option key={ability} value={ability}>
-                              {ability}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </label>
                       <label className="sidebar-field">
                         <span>Orden</span>
@@ -6337,10 +6355,7 @@
                       <option value="">Nivel de peligro</option>
                       {Object.keys(dangerOrder).map((danger) => <option key={danger} value={danger}>{danger}</option>)}
                     </select>
-                    <select className="bg-black border border-emerald-900/40 py-3 px-3 text-[10px] text-emerald-500 outline-none uppercase" value={filterAbility} onChange={(e) => { setFilterAbility(e.target.value); setPage(1); }}>
-                      <option value="">Habilidad</option>
-                      {allAbilities.map((ability) => <option key={ability} value={ability}>{ability}</option>)}
-                    </select>
+                    <input type="search" list="ability-suggestions" placeholder="Habilidad..." aria-label="Filtrar por habilidad" className="bg-black border border-emerald-900/40 py-3 px-3 text-[10px] text-emerald-500 outline-none focus:border-emerald-500 uppercase" value={filterAbility} onChange={(e) => { setFilterAbility(e.target.value); setPage(1); }} />
                   </div>
                   {(search || activeFilterCount > 0) && (
                     <div className="atlas-active-filters md:hidden flex items-center justify-between gap-3 mb-4 border border-emerald-900/50 bg-emerald-950/20 px-3 py-2 text-[9px] uppercase tracking-widest text-emerald-500">
@@ -7236,6 +7251,13 @@
 
             {/* Settings modal removed — Supabase config is in supabaseClient.js */}
 
+            {/* Sugerencias para los campos de habilidad (filtran mientras escribes). */}
+            <datalist id="ability-suggestions">
+              {allAbilities.map((ability) => (
+                <option key={ability} value={ability} />
+              ))}
+            </datalist>
+
             {/* === AUDIO PROMPT (first visit) === */}
             {showAudioPrompt && (
               <div className="audio-prompt-overlay">
@@ -7374,22 +7396,18 @@
                         </option>
                       ))}
                     </select>
-                    <select
+                    <input
+                      type="search"
+                      list="ability-suggestions"
                       className="mobile-filter-select"
                       aria-label="Filtrar por habilidad"
+                      placeholder="Habilidad..."
                       value={filterAbility}
                       onChange={(e) => {
                         setFilterAbility(e.target.value);
                         setPage(1);
                       }}
-                    >
-                      <option value="">Habilidad</option>
-                      {allAbilities.map((ability) => (
-                        <option key={ability} value={ability}>
-                          {ability}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     <select
                       className="mobile-filter-select"
                       aria-label="Ordenar expedientes"
