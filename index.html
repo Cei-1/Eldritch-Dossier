@@ -2800,6 +2800,14 @@
       const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
       // --- SCRAMBLE TEXT HOOK ---
+      // Muestra la animación de cifrado solo a la vista; los lectores de pantalla leen el texto real.
+      const Scrambled = ({ text, display }) => (
+        <>
+          <span aria-hidden="true">{display}</span>
+          <span className="sr-only">{text}</span>
+        </>
+      );
+
       function useScrambleText(finalText, active = true, duration = 1500) {
         const [display, setDisplay] = useState("");
         const chars = "!@#$%^&*_+-=|;:<>?/~0123456789ABCDEF";
@@ -2931,17 +2939,17 @@
               <div
                 className={`text-xs font-black uppercase tracking-[0.3em] mb-2 ${textCls}`}
               >
-                {line1}
+                <Scrambled text={line1Text} display={line1} />
               </div>
               <div
                 className={`text-lg font-black uppercase tracking-[0.2em] mb-3 ${isAbsoluto ? "text-purple-300" : "text-white"}`}
               >
-                {line2}
+                <Scrambled text={creatureId || "ED-000000-000"} display={line2} />
               </div>
               <div
                 className={`text-[10px] font-black uppercase tracking-[0.2em] mb-4 ${subCls}`}
               >
-                {line3}
+                <Scrambled text={line3Text} display={line3} />
               </div>
               <div className={`w-full h-1 overflow-hidden ${barBg}`}>
                 <div className={`h-full declass-progress ${barFg}`}></div>
@@ -2953,7 +2961,7 @@
               </div>
               {isAbsoluto && (
                 <div className="text-[8px] text-purple-500 font-black uppercase mt-4 tracking-[0.2em] animate-pulse text-center">
-                  {line4Warn}
+                  <Scrambled text="[ ADVERTENCIA: LECTURA_PUEDE_CAUSAR_DAÑO_COGNITIVO ]" display={line4Warn} />
                 </div>
               )}
             </div>
@@ -3611,7 +3619,7 @@
                   [ Eldritch_Dossier ]
                 </div>
                 <h3 className="text-xl font-black uppercase tracking-tighter italic text-emerald-500">
-                  {scrambledTitle}
+                  <Scrambled text={tab === "login" ? "PROTOCOLO_IDENTIFICACIÓN" : tab === "recover" ? "RESTAURAR_ACCESO" : "CREAR_IDENTIDAD"} display={scrambledTitle} />
                 </h3>
               </div>
               <div className="grid grid-cols-2 gap-0 mb-8">
@@ -4066,17 +4074,17 @@
               <div className="shrink-0 p-6 md:p-8 flex flex-col justify-center gap-2 md:w-[320px]">
                 <div className="flex flex-col items-start gap-1">
                   <span className="text-[8px] font-black uppercase tracking-[0.5em] text-emerald-900 border border-emerald-900/40 px-3 py-1 bg-emerald-950/20">
-                    {scrambledLabel}
+                    <Scrambled text="SUJETO_DESTACADO" display={scrambledLabel} />
                   </span>
                   <span className="text-[8px] font-black text-emerald-950 tracking-[0.3em] ml-1">
-                    {scrambledId}
+                    <Scrambled text={creature.id} display={scrambledId} />
                   </span>
                 </div>
 
                 {/* Contenedor del nombre con altura mínima para evitar saltos */}
                 <div className="min-h-[60px] md:min-h-[80px] flex items-center">
                   <h3 className="text-2xl md:text-3xl font-black uppercase italic tracking-tighter text-emerald-500 group-hover:text-white transition-colors leading-tight">
-                    {scrambledName}
+                    <Scrambled text={creature.nombre} display={scrambledName} />
                   </h3>
                 </div>
 
@@ -4159,10 +4167,20 @@
         ) || atlasRegions[7];
       };
 
-      const CulturalAtlas = ({ creatures, onOpen }) => {
+      const CulturalAtlas = ({ creatures, onOpen, focusId }) => {
         const mapContainerRef = useRef(null);
         const mapRef = useRef(null);
         const layerRef = useRef(null);
+        const markersRef = useRef(new Map());
+        const boundsRef = useRef(null);
+        // Encuadra todos los marcadores; en pantallas angostas el centro fijo dejaba Asia fuera.
+        const fitAll = (map) => {
+          if (boundsRef.current && boundsRef.current.isValid()) {
+            map.fitBounds(boundsRef.current, { padding: [24, 24], maxZoom: 5 });
+          } else {
+            map.setView([21, -15], 2);
+          }
+        };
 
         useEffect(() => {
           if (!mapContainerRef.current || !window.L || mapRef.current) return;
@@ -4170,7 +4188,7 @@
           const atlasBounds = window.L.latLngBounds([[-85.0511, -1000000], [85.0511, 1000000]]);
           const map = window.L.map(mapContainerRef.current, {
             scrollWheelZoom: false,
-            minZoom: 2,
+            minZoom: 1,
             maxZoom: 8,
             maxBounds: atlasBounds,
             maxBoundsViscosity: 1,
@@ -4190,7 +4208,7 @@
             button.textContent = "⌖";
             window.L.DomEvent.on(button, "click", (event) => {
               window.L.DomEvent.stop(event);
-              map.setView([21, -15], 2);
+              fitAll(map);
             });
             return button;
           };
@@ -4209,6 +4227,8 @@
           const layer = layerRef.current;
           if (!map || !layer || !window.L) return;
           layer.clearLayers();
+          markersRef.current = new Map();
+          const points = [];
           const visibleRegions = new Map();
 
           creatures.forEach((creature) => {
@@ -4246,6 +4266,8 @@
               fillColor: extreme ? "#7f1d1d" : "#064e3b",
               fillOpacity: 0.95,
             }).addTo(layer);
+            markersRef.current.set(creature.id, marker);
+            points.push([lat, lng]);
             const popup = document.createElement("div");
             popup.className = "font-mono min-w-[170px]";
             const title = document.createElement("div");
@@ -4261,7 +4283,18 @@
             popup.append(title, meta, button);
             marker.bindPopup(popup);
           });
+          boundsRef.current = points.length ? window.L.latLngBounds(points) : null;
+          if (!focusId) fitAll(map);
         }, [creatures, onOpen]);
+
+        // Al llegar desde un expediente, centrar su marcador y abrir su ficha.
+        useEffect(() => {
+          const map = mapRef.current;
+          const marker = focusId && markersRef.current.get(focusId);
+          if (!map || !marker) return;
+          map.setView(marker.getLatLng(), 5);
+          marker.openPopup();
+        }, [focusId, creatures]);
 
         if (!window.L) {
           return <div className="atlas-map flex items-center justify-center text-[10px] uppercase tracking-widest text-emerald-700">Cargando cartografía...</div>;
@@ -4288,6 +4321,7 @@
         const [syncStatus, setSyncStatus] = useState("");
         const [declassPhase, setDeclassPhase] = useState(-1); // -1=none, 0=accessing, 1=revealed, 2=done(stamp faded)
         const [zoomImage, setZoomImage] = useState(null);
+        const [atlasFocusId, setAtlasFocusId] = useState(null);
         const [toast, setToast] = useState(null);
         const [filterDanger, setFilterDanger] = useState("");
         const [sortBy, setSortBy] = useState("nombre");
@@ -5490,9 +5524,20 @@
           history.replaceState(history.state, "", url);
         }, [selectedCreature?.id]);
 
+        useEffect(() => {
+          if (view !== "atlas") setAtlasFocusId(null);
+        }, [view]);
+
         // --- ESCAPE CIERRA LA IMAGEN AMPLIADA O EL EXPEDIENTE ---
         useEffect(() => {
           const onKey = (e) => {
+            // Flechas: anterior/siguiente con un expediente abierto (no mientras se escribe).
+            if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && selectedCreature && !zoomImage && declassPhase !== 0) {
+              const tag = (e.target && e.target.tagName) || "";
+              if (/INPUT|TEXTAREA|SELECT/.test(tag) || e.target.isContentEditable) return;
+              navigateCreature(e.key === "ArrowLeft" ? "prev" : "next");
+              return;
+            }
             if (e.key !== "Escape") return;
             if (zoomImage) {
               setZoomImage(null);
@@ -5503,7 +5548,7 @@
           };
           document.addEventListener("keydown", onKey);
           return () => document.removeEventListener("keydown", onKey);
-        }, [zoomImage, selectedCreature]);
+        }, [zoomImage, selectedCreature, declassPhase, filtered]);
         const handleSwipeStart = (e) => {
           const t = e.touches[0];
           swipeRef.current = { startX: t.clientX, startY: t.clientY };
@@ -6297,7 +6342,17 @@
                       {allAbilities.map((ability) => <option key={ability} value={ability}>{ability}</option>)}
                     </select>
                   </div>
-                  <CulturalAtlas creatures={filtered} onOpen={openAtlasCreature} />
+                  {(search || activeFilterCount > 0) && (
+                    <div className="atlas-active-filters md:hidden flex items-center justify-between gap-3 mb-4 border border-emerald-900/50 bg-emerald-950/20 px-3 py-2 text-[9px] uppercase tracking-widest text-emerald-500">
+                      <span className="truncate">
+                        Consulta activa: {[search && `"${search}"`, filterMito, filterDanger, filterAbility].filter(Boolean).join(" · ")}
+                      </span>
+                      <button type="button" onClick={clearAllFilters} className="shrink-0 border border-emerald-700 px-2 py-1 font-black text-emerald-400">
+                        Limpiar
+                      </button>
+                    </div>
+                  )}
+                  <CulturalAtlas creatures={filtered} onOpen={openAtlasCreature} focusId={atlasFocusId} />
                   <p className="mt-3 text-[8px] text-emerald-800 uppercase tracking-widest leading-relaxed">Las zonas indican áreas de influencia cultural aproximadas; los marcadores representan expedientes y avistamientos documentados.</p>
                 </section>
               </main>
@@ -6647,27 +6702,30 @@
                     setDeclassPhase(-1);
                   }}
                 ></div>
+                {/* Anterior / Siguiente (escritorio). Van fuera del expediente porque este recorta lo que sobresale. */}
+                {declassPhase !== 0 && filtered.length > 1 && (
+                  <>
+                    <button
+                      onClick={() => navigateCreature("prev")}
+                      className="dossier-nav-desktop hidden md:flex absolute left-2 lg:left-4 top-1/2 -translate-y-1/2 z-[2] p-3 bg-black/80 border border-emerald-900 text-emerald-600 hover:text-emerald-300 hover:border-emerald-500 transition-colors"
+                      aria-label="Expediente anterior"
+                      title="Expediente anterior (←)"
+                    >
+                      <Icon name="left" className="w-6 h-6" />
+                    </button>
+                    <button
+                      onClick={() => navigateCreature("next")}
+                      className="dossier-nav-desktop hidden md:flex absolute right-2 lg:right-4 top-1/2 -translate-y-1/2 z-[2] p-3 bg-black/80 border border-emerald-900 text-emerald-600 hover:text-emerald-300 hover:border-emerald-500 transition-colors"
+                      aria-label="Expediente siguiente"
+                      title="Expediente siguiente (→)"
+                    >
+                      <Icon name="right" className="w-6 h-6" />
+                    </button>
+                  </>
+                )}
               <div
                 className={`dossier-modal relative w-full max-w-5xl bg-black border-0 md:border shadow-2xl flex flex-col md:flex-row max-h-[100vh] md:max-h-[90vh] ${declassPhase === 0 ? "overflow-hidden" : "overflow-y-auto"} md:overflow-hidden ${selectedCreature.nivel_peligro === "Absoluto" ? "border-purple-500/30" : "border-emerald-500/30"}`}
               >
-                  {/* === SWIPE INDICATORS (mobile) === */}
-                  {declassPhase !== 0 && filtered.length > 1 && (
-                    <>
-                      <button
-                        onClick={() => navigateCreature("prev")}
-                        className="hidden md:flex absolute left-[-50px] top-1/2 -translate-y-1/2 z-30 p-2 text-emerald-900 hover:text-emerald-500 transition-colors"
-                      >
-                        <Icon name="left" className="w-6 h-6" />
-                      </button>
-                      <button
-                        onClick={() => navigateCreature("next")}
-                        className="hidden md:flex absolute right-[-50px] top-1/2 -translate-y-1/2 z-30 p-2 text-emerald-900 hover:text-emerald-500 transition-colors"
-                      >
-                        <Icon name="right" className="w-6 h-6" />
-                      </button>
-                    </>
-                  )}
-
                   {/* === DECLASSIFICATION OVERLAY === */}
                   {declassPhase === 0 && (
                     <DeclassifyOverlay
@@ -6911,6 +6969,31 @@
                         </div>
                       </div>
                     </div>
+                    {(() => {
+                      const u = selectedCreature.ubicacion || {};
+                      const place = [u.lugar, u.region, u.pais].filter(Boolean).join(", ");
+                      const region = getAtlasRegion(selectedCreature);
+                      return (
+                        <div className={`flex flex-wrap items-center justify-between gap-3 -mt-2 text-[9px] uppercase font-black tracking-widest ${declassPhase === 1 ? "declass-field" : ""}`}>
+                          <div className="min-w-0">
+                            <span className="text-emerald-900 italic opacity-50 mr-2">Ubicación</span>
+                            <span className="text-emerald-400">{place || `${region.name} (aprox.)`}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAtlasFocusId(selectedCreature.id);
+                              setSelectedCreature(null);
+                              setDeclassPhase(-1);
+                              setView("atlas");
+                            }}
+                            className="shrink-0 flex items-center gap-2 border border-emerald-800 px-3 py-2 text-[8px] text-emerald-500 hover:bg-emerald-500 hover:text-black transition-all"
+                          >
+                            <Icon name="map" className="w-3 h-3" /> Ver en Atlas
+                          </button>
+                        </div>
+                      );
+                    })()}
                     <div
                       className={`space-y-8 ${declassPhase === 1 ? "declass-field" : ""}`}
                       style={
