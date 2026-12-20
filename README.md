@@ -7,7 +7,7 @@
 Aplicación web progresiva para consultar y administrar expedientes de criaturas
 mitológicas con una interfaz inspirada en terminales CRT.
 
-![Emblema de Eldritch Dossier](assets/img/Eldritch-Dossier-logo.jpg)
+![Emblema de Eldritch Dossier](public/assets/img/Eldritch-Dossier-logo.jpg)
 
 ## Funciones
 
@@ -24,7 +24,7 @@ mitológicas con una interfaz inspirada en terminales CRT.
 
 ## Arquitectura
 
-- Frontend: React 18, JSX, Tailwind CSS y estilos propios.
+- Frontend: React 18, JSX, Tailwind CSS y estilos propios, compilados con Vite.
 - Backend: Supabase Auth, Postgres y Row Level Security.
 - PWA: Web App Manifest y Service Worker.
 
@@ -48,14 +48,35 @@ heredado de compatibilidad, pero no ofrece las mismas garantías.
 
 ## Desarrollo local
 
-El Service Worker requiere HTTP; abrir directamente `index.html` mediante
-`file://` no permite probar correctamente la PWA.
+La página se compila con Vite (React y Tailwind ya no se procesan en el
+navegador). Requiere Node.js 22.
 
 ```powershell
-python -m http.server 4173 --bind 127.0.0.1
+npm install
+npm run dev
 ```
 
-Después abre `http://127.0.0.1:4173`.
+Después abre la dirección que muestra la terminal. Para probar la versión
+compilada, igual a la publicada (incluido el Service Worker):
+
+```powershell
+npm run build
+npm run preview
+```
+
+### Estructura
+
+- `index.html`: entrada de la página (metadatos, librerías externas, sonidos).
+- `src/main.jsx`: la aplicación React.
+- `src/styles.css`: estilos propios y Tailwind.
+- `public/`: archivos que se publican tal cual (Service Worker, manifiesto,
+  iconos, audio, `supabaseClient.js`, `CNAME`).
+
+### Publicación
+
+Cada push a `main` ejecuta `.github/workflows/deploy.yml`, que compila la
+página y la publica en GitHub Pages. En el repositorio, *Settings → Pages →
+Source* debe estar en **GitHub Actions**.
 
 ## Permisos
 
