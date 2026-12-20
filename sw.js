@@ -1,5 +1,5 @@
-const CACHE_NAME = 'eldritch-shell-v44';
-const RUNTIME_CACHE = 'eldritch-runtime-v44';
+const CACHE_NAME = 'eldritch-shell-v43';
+const RUNTIME_CACHE = 'eldritch-runtime-v43';
 
 const APP_SHELL = [
   './',
@@ -95,13 +95,6 @@ self.addEventListener('fetch', (event) => {
 
   if (isSupabaseRequest(url)) {
     event.respondWith(fetch(request));
-    return;
-  }
-
-  // JS y CSS compilados por Vite (./app/): el nombre cambia con cada versión,
-  // así que se sirven desde caché sin volver a preguntar a la red.
-  if (url.origin === self.location.origin && url.pathname.includes('/app/')) {
-    event.respondWith(cacheFirst(request));
     return;
   }
 
