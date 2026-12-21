@@ -3,50 +3,95 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Confirmación de Terminal - Eldritch Dossier</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Confirmar acceso - Eldritch Dossier</title>
 </head>
-<body style="background-color: #000000; margin: 0; padding: 0;">
-  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #000000; color: #00FF00; font-family: 'Courier New', Courier, monospace; padding: 20px;">
-    <tr>
-      <td align="center">
-        <!-- Main Container -->
-        <table width="100%" max-width="600" border="0" cellspacing="0" cellpadding="0" style="border: 1px solid #00FF00; max-width: 600px; margin: 0 auto; background-color: #000000;">
-          <tr>
-            <td style="padding: 30px;">
+<body style="margin: 0; padding: 0;">
+  <!-- Texto de vista previa (lo muestra la bandeja de entrada junto al asunto) -->
+  <div style="display: none; max-height: 0; overflow: hidden; opacity: 0;">
+    Confirma tu correo para activar tu credencial de Investigador en el archivo.
+  </div>
 
-              <!-- Mensaje Principal -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0">
+  <!-- Fondo transparente: la tarjeta flota sobre el fondo del cliente de correo -->
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+    <tr>
+      <td align="center" style="padding: 32px 16px;">
+
+        <!-- Tarjeta -->
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; background-color: #0a0f0c; border: 1px solid #065f46; border-radius: 12px; overflow: hidden;">
+
+          <!-- Cabecera -->
+          <tr>
+            <td style="padding: 22px 32px; border-bottom: 1px solid #064e3b; background-color: #06140d;">
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td style="font-size: 16px; line-height: 1.6; color: #00FF00; text-align: left; padding-bottom: 30px;">
-                    [ SISTEMA ] Se ha detectado un intento de vinculaci&oacute;n desde una terminal externa. Para autorizar el acceso al Eldritch Dossier y validar sus credenciales de Investigador, pulse el enlace de abajo.
+                  <td style="font-family: 'Courier New', Courier, monospace; font-size: 15px; font-weight: bold; letter-spacing: 3px; color: #10b981; text-transform: uppercase;">
+                    Eldritch&nbsp;Dossier
+                  </td>
+                  <td align="right" style="font-family: 'Courier New', Courier, monospace; font-size: 11px; letter-spacing: 2px; color: #047857; text-transform: uppercase;">
+                    [&nbsp;Nuevo&nbsp;acceso&nbsp;]
                   </td>
                 </tr>
               </table>
+            </td>
+          </tr>
 
-              <!-- Botón de Confirmación -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0">
+          <!-- Mensaje -->
+          <tr>
+            <td style="padding: 32px 32px 8px 32px;">
+              <h1 style="margin: 0 0 16px 0; font-family: 'Courier New', Courier, monospace; font-size: 22px; line-height: 1.3; font-weight: bold; color: #ecfdf5;">
+                Confirma tu credencial
+              </h1>
+              <p style="margin: 0 0 12px 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.6; color: #a7f3d0;">
+                Se solicit&oacute; vincular este correo a una cuenta de Investigador en el archivo. Pulsa el bot&oacute;n para confirmarlo y activar tu acceso.
+              </p>
+              <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.6; color: #6ee7b7;">
+                El enlace funciona una sola vez.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Botón -->
+          <tr>
+            <td align="center" style="padding: 28px 32px 32px 32px;">
+              <table role="presentation" border="0" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td align="center" style="padding-bottom: 40px;">
-                    <!-- Nota: El {{ .ConfirmationURL }} es la variable dinámica que usa Supabase para el enlace mágico/confirmación -->
-                    <a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #000000; color: #00FF00; font-family: 'Courier New', Courier, monospace; font-size: 18px; font-weight: bold; text-decoration: none; border: 2px solid #00FF00; padding: 12px 24px; letter-spacing: 1px; text-transform: uppercase;">
-                      &gt; EJECUTAR_CONFIRMACION
+                  <td align="center" bgcolor="#10b981" style="border-radius: 8px;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display: inline-block; padding: 14px 32px; font-family: 'Courier New', Courier, monospace; font-size: 15px; font-weight: bold; letter-spacing: 2px; color: #022c22; text-decoration: none; text-transform: uppercase; border-radius: 8px;">
+                      &gt;&nbsp;Confirmar&nbsp;acceso
                     </a>
                   </td>
                 </tr>
               </table>
-
-              <!-- Pie de página / Advertencia -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td style="font-size: 12px; line-height: 1.4; color: #00aa00; text-align: left; border-top: 1px dashed #00FF00; padding-top: 15px;">
-                    ADVERTENCIA: Si usted no solicit&oacute; este acceso, ignore este mensaje. El sistema registrar&aacute; su IP.
-                  </td>
-                </tr>
-              </table>
-
             </td>
           </tr>
+
+          <!-- Enlace alternativo -->
+          <tr>
+            <td style="padding: 0 32px 28px 32px;">
+              <p style="margin: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; color: #6b8f7d;">
+                Si el bot&oacute;n no funciona, copia este enlace en tu navegador:
+              </p>
+              <p style="margin: 0; font-family: 'Courier New', Courier, monospace; font-size: 11px; line-height: 1.5; word-break: break-all;">
+                <a href="{{ .ConfirmationURL }}" target="_blank" style="color: #34d399; text-decoration: underline;">{{ .ConfirmationURL }}</a>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Pie -->
+          <tr>
+            <td style="padding: 18px 32px; border-top: 1px dashed #064e3b; font-family: 'Courier New', Courier, monospace; font-size: 11px; line-height: 1.5; color: #4b7a64;">
+              NOTA: Si no creaste esta cuenta, ignora este mensaje. No se activar&aacute; nada sin tu confirmaci&oacute;n.
+            </td>
+          </tr>
+
         </table>
+        <!-- /Tarjeta -->
+
+        <p style="margin: 16px 0 0 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #8a9a92;">
+          eldritchdossier.com
+        </p>
+
       </td>
     </tr>
   </table>
