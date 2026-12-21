@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Eldritch Dossier</title>
+    <meta name="robots" content="noindex" />
+    <script>
+      // GitHub Pages sirve esta página para cualquier dirección que no existe,
+      // como /chupacabras. Se lleva a la app con ?b=chupacabras; la app abre la
+      // bestia y vuelve a dejar /chupacabras en la barra de direcciones.
+      (function () {
+        var path = location.pathname.replace(/^\/+|\/+$/g, "");
+        var query = path ? "?b=" + encodeURIComponent(path) : "";
+        location.replace("/" + query + location.hash);
+      })();
+    </script>
+  </head>
+  <body style="background: #000"></body>
+</html>

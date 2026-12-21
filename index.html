@@ -250,6 +250,20 @@
         border-radius: 0 !important;
       }
 
+      /* El color de texto se vuelve a calcular dentro de la app para que siga
+         al tema activo (R'lyeh, corrupción); en body queda fijo en verde. */
+      .app-root {
+        color: rgb(var(--c-e500));
+      }
+
+      /* Los buscadores ya tienen su propio botón de limpiar: se oculta la X del navegador. */
+      input[type="search"]::-webkit-search-cancel-button,
+      input[type="search"]::-webkit-search-decoration {
+        -webkit-appearance: none;
+        appearance: none;
+        display: none;
+      }
+
       .chip-tag {
         display: inline-flex;
         align-items: center;
@@ -662,6 +676,59 @@
       .declass-stamp-fade {
         opacity: 0;
         transition: opacity 0.8s ease-out;
+        /* Misma posición que al final de stampSlam: sin esto el sello invisible
+           queda corrido a la derecha y en móvil el expediente se desplaza de lado. */
+        transform: translate(-50%, -50%) rotate(-12deg);
+      }
+
+      /* === EASTER EGG: PALABRAS PROHIBIDAS === */
+      .forbidden-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9998;
+        background: rgba(0, 0, 0, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        animation: forbiddenIn 0.3s steps(3) both;
+      }
+      .forbidden-card {
+        animation: forbiddenShake 0.45s steps(2) 2;
+      }
+      .forbidden-bar {
+        display: block;
+        height: 0.9em;
+        background: #1c1c1c;
+      }
+      @keyframes forbiddenIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes forbiddenShake {
+        0% { transform: translate(0, 0); }
+        25% { transform: translate(-7px, 2px); }
+        50% { transform: translate(6px, -3px); }
+        75% { transform: translate(-3px, -2px); }
+        100% { transform: translate(0, 0); }
+      }
+
+      /* === EASTER EGG: EL EXPEDIENTE QUE TE OBSERVA === */
+      .watched-title {
+        color: #dc2626;
+        animation: watchedPulse 2.4s ease-in-out infinite;
+      }
+      @keyframes watchedPulse {
+        0%, 100% { text-shadow: 0 0 0 transparent; }
+        50% { text-shadow: 0 0 14px rgba(220, 38, 38, 0.55); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .forbidden-overlay,
+        .forbidden-card,
+        .watched-title {
+          animation: none;
+        }
       }
 
       /* === NYARLATHOTEP CORRUPTION THEME === */
@@ -2509,7 +2576,7 @@
           bottom: 0;
           z-index: 160;
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 6px;
           padding: 8px 10px max(8px, env(safe-area-inset-bottom));
           border-top: 1px solid rgb(var(--c-e800) / 0.7);
@@ -2830,6 +2897,38 @@
       // --- SCRAMBLE TEXT HOOK ---
       // Texto sin acentos ni mayúsculas, para comparar búsquedas.
       const foldText = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      // --- DIRECCIÓN POR EXPEDIENTE (/chupacabras) ---
+      // Nombre de la bestia en la dirección: lo que va antes de "(", sin acentos.
+      // "Kraken (El Monstruo...)" → "kraken"; "Baba Yaga" → "baba-yaga".
+      const fullCreatureSlug = (c) =>
+        foldText(String(c.nombre || "").split("(")[0])
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+      // Sin artículo inicial: "El Chupacabras" → "chupacabras".
+      const creatureSlug = (c) =>
+        fullCreatureSlug(c).replace(/^(el|la|los|las)-(?=.)/, "") || String(c.id).toLowerCase();
+      // Expediente que pide la dirección al cargar: /slug, ?b=slug (lo deja
+      // 404.html en GitHub Pages) o el antiguo #ID.
+      const INITIAL_DOSSIER = (() => {
+        const fromParam = new URLSearchParams(window.location.search).get("b");
+        let path = "";
+        try {
+          path = decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, "");
+        } catch (_) {}
+        if (path === "index.html") path = "";
+        let hash = "";
+        try {
+          hash = decodeURIComponent(window.location.hash.slice(1));
+        } catch (_) {}
+        return fromParam || path || hash || "";
+      })();
+      // Dirección sin expediente abierto: la raíz, sin ?b.
+      const appSearch = () => {
+        const params = new URLSearchParams(window.location.search);
+        params.delete("b");
+        const q = params.toString();
+        return q ? `?${q}` : "";
+      };
       // Nombre de una habilidad: lo que va antes de ":" ("Vuelo: puede volar..." → "Vuelo").
       const abilityName = (ability) => String(ability || "").split(":")[0].trim();
 
@@ -2874,6 +2973,109 @@
         }, [finalText, active]);
         return display;
       }
+
+      // Convierte un texto en otro letra por letra, de izquierda a derecha.
+      const MorphText = ({ from, to, duration = 4000 }) => {
+        const len = Math.max(from.length, to.length);
+        const [n, setN] = useState(0);
+        useEffect(() => {
+          setN(0);
+          const id = setInterval(() => {
+            setN((v) => {
+              if (v >= len) {
+                clearInterval(id);
+                return v;
+              }
+              return v + 1;
+            });
+          }, duration / len);
+          return () => clearInterval(id);
+        }, [from, to]);
+        const glyphs = "!@#$%&*?/<>";
+        let out = "";
+        for (let i = 0; i < len; i++) {
+          if (i < n) out += to[i] || "";
+          else if (i === n) out += glyphs[Math.floor(Math.random() * glyphs.length)];
+          else out += from[i] || "";
+        }
+        return <Scrambled text={n >= len ? to : from} display={out} />;
+      };
+
+      // --- EASTER EGG: PALABRAS PROHIBIDAS ---
+      // Buscar alguna de estas palabras abre un expediente que "no existe".
+      // Ninguna es nombre de una criatura, así que no tapa búsquedas reales.
+      const FORBIDDEN_WORDS = ["necronomicon", "al azif", "alazif", "fhtagn", "phnglui", "ia ia"];
+      const forbiddenWordIn = (text) => {
+        const t = foldText(text).replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+        return FORBIDDEN_WORDS.find((w) => t.includes(w)) || null;
+      };
+
+      const ForbiddenOverlay = ({ term, onClose }) => {
+        const [step, setStep] = useState(0);
+        useEffect(() => {
+          const timers = [
+            setTimeout(() => setStep(1), 500),
+            setTimeout(() => setStep(2), 1700),
+            setTimeout(() => setStep(3), 3000),
+          ];
+          const onKey = (e) => {
+            if (e.key === "Escape") onClose();
+          };
+          document.addEventListener("keydown", onKey);
+          return () => {
+            timers.forEach(clearTimeout);
+            document.removeEventListener("keydown", onKey);
+          };
+        }, []);
+        const line1 = useScrambleText("ESTE EXPEDIENTE NO EXISTE", step >= 1, 900);
+        const line2 = useScrambleText("NO DEBERÍAS CONOCER ESA PALABRA", step >= 2, 1100);
+        return (
+          <div
+            className="forbidden-overlay"
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="Expediente restringido"
+            onClick={onClose}
+          >
+            <div className="corruption-glitch-layer"></div>
+            <div
+              className="forbidden-card relative w-full max-w-md border border-red-900/70 bg-black p-8 text-left"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="text-[9px] font-black uppercase tracking-[0.4em] text-red-600 mb-6">
+                [ Término restringido: «{term.trim().toUpperCase()}» ]
+              </div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-red-900 line-through mb-4">
+                ED-████████-███
+              </div>
+              <div className="space-y-2 mb-6" aria-hidden="true">
+                <span className="forbidden-bar w-3/4"></span>
+                <span className="forbidden-bar w-1/2"></span>
+              </div>
+              <div className="min-h-[3.5rem] space-y-2 text-sm md:text-base font-black italic uppercase text-gray-300">
+                {step >= 1 && <div><Scrambled text="Este expediente no existe" display={line1} /></div>}
+                {step >= 2 && <div className="text-red-500"><Scrambled text="No deberías conocer esa palabra" display={line2} /></div>}
+              </div>
+              <div className="space-y-2 mt-6 mb-8" aria-hidden="true">
+                <span className="forbidden-bar w-full"></span>
+                <span className="forbidden-bar w-5/6"></span>
+                <span className="forbidden-bar w-2/3"></span>
+              </div>
+              {step >= 3 && (
+                <div className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-600 mb-6">
+                  La consulta será eliminada del registro.
+                </div>
+              )}
+              <button
+                onClick={onClose}
+                className="w-full border border-red-900 py-3 text-[10px] font-black uppercase tracking-[0.4em] text-red-500 hover:bg-red-950/40 transition-colors"
+              >
+                [ Olvidar ]
+              </button>
+            </div>
+          </div>
+        );
+      };
 
       // --- DECLASSIFY ACCESS OVERLAY ---
       // Expedientes ya abiertos en esta visita: la segunda vez la animación es corta.
@@ -3061,6 +3263,10 @@
           download: (
             <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           ),
+          share: (
+            <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          ),
+          check: <path d="M5 13l4 4L19 7" />,
           upload: (
             <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           ),
@@ -4391,6 +4597,7 @@
         const [bootDone, setBootDone] = useState(false);
         const [saving, setSaving] = useState(false);
         const [exportingReport, setExportingReport] = useState(false);
+        const [linkCopied, setLinkCopied] = useState(false);
         const [error, setError] = useState(null);
         const [view, setView] = useState("explorer");
         const [search, setSearch] = useState("");
@@ -4417,6 +4624,9 @@
         const [showMobileSearch, setShowMobileSearch] = useState(false);
         const lovecraftCounter = useRef(0);
         const [corruptionActive, setCorruptionActive] = useState(false);
+        const [forbiddenTerm, setForbiddenTerm] = useState(null);
+        const forbiddenShown = useRef(new Set());
+        const [dossierWatched, setDossierWatched] = useState(false);
         const [themeCorrupted, setThemeCorrupted] = useState(() => {
           const saved = localStorage.getItem("eldritch_corruption");
           if (saved) {
@@ -4654,9 +4864,9 @@
         useEffect(() => {
           // Push una sola entrada centinela al montar la app
           if (!backGuardPushed.current) {
-            // La entrada base queda sin #ID: así Atrás nunca reabre un expediente.
+            // La entrada base queda sin expediente: así Atrás nunca reabre uno.
             const fullUrl = window.location.href;
-            history.replaceState(history.state, "", window.location.pathname + window.location.search);
+            history.replaceState(history.state, "", "/" + appSearch());
             history.pushState({ eldritchGuard: true }, "", fullUrl);
             backGuardPushed.current = true;
           }
@@ -5559,7 +5769,47 @@
             .forEach((el) => el.scrollTo({ top: 0 }));
         }, [selectedCreature?.id]);
 
+        // --- EASTER EGG: PALABRAS PROHIBIDAS ---
+        // Se espera a que deje de escribir; cada palabra salta una vez por visita.
+        useEffect(() => {
+          const word = forbiddenWordIn(search);
+          if (!word || forbiddenShown.current.has(word)) return;
+          const typed = search;
+          const timer = setTimeout(() => {
+            forbiddenShown.current.add(word);
+            setForbiddenTerm(typed);
+          }, 700);
+          return () => clearTimeout(timer);
+        }, [search]);
+        const closeForbidden = () => {
+          setForbiddenTerm(null);
+          setSearch("");
+          setPage(1);
+        };
+
+        // --- EASTER EGG: EL EXPEDIENTE QUE TE OBSERVA ---
+        // Con un expediente abierto y 2 minutos sin tocar nada, el título se
+        // reescribe solo. Cualquier movimiento lo devuelve a la normalidad.
+        useEffect(() => {
+          setDossierWatched(false);
+          if (!selectedCreature || declassPhase === 0 || zoomImage) return;
+          let timer = setTimeout(() => setDossierWatched(true), 120000);
+          const onActivity = () => {
+            setDossierWatched(false);
+            clearTimeout(timer);
+            timer = setTimeout(() => setDossierWatched(true), 120000);
+          };
+          const events = ["mousemove", "pointerdown", "keydown", "wheel", "touchstart", "scroll"];
+          events.forEach((ev) => document.addEventListener(ev, onActivity, { capture: true, passive: true }));
+          return () => {
+            clearTimeout(timer);
+            events.forEach((ev) => document.removeEventListener(ev, onActivity, { capture: true }));
+          };
+        }, [selectedCreature?.id, declassPhase === 0, zoomImage]);
+
         // --- SWIPE NAVIGATION ---
+        // Con el expediente ya abierto, anterior/siguiente cambia de ficha
+        // directamente, sin repetir la animación de desclasificación.
         const navigateCreature = (dir) => {
           if (!selectedCreature) return;
           const idx = filtered.findIndex((c) => c.id === selectedCreature.id);
@@ -5568,7 +5818,7 @@
             dir === "next"
               ? filtered[(idx + 1) % filtered.length]
               : filtered[(idx - 1 + filtered.length) % filtered.length];
-          setDeclassPhase(0);
+          setDeclassPhase(2);
           setSelectedCreature(next);
         };
         const openAtlasCreature = useCallback((creature) => {
@@ -5576,39 +5826,104 @@
           setSelectedCreature(creature);
         }, []);
 
-        // --- ENLACE POR EXPEDIENTE (#ID) ---
+        // --- ENLACE POR EXPEDIENTE (/chupacabras) ---
         // La dirección refleja el expediente abierto, para poder compartirlo.
         // Se usa replaceState para no romper la guardia del botón Atrás.
-        const openFromHash = useCallback(() => {
-          const id = decodeURIComponent(window.location.hash.slice(1));
-          if (!id) return;
-          const target = creatures.find((c) => c.id === id && c.status !== "deleted");
-          if (target && target.id !== selectedCreature?.id) {
+        const slugIndex = useMemo(() => {
+          const bySlug = new Map();
+          const slugOf = new Map();
+          creatures
+            .filter((c) => c.status !== "deleted")
+            .forEach((c) => {
+              let slug = creatureSlug(c);
+              // Dos bestias con el mismo nombre: la segunda usa su ID.
+              if (bySlug.has(slug)) slug = String(c.id).toLowerCase();
+              bySlug.set(slug, c);
+              slugOf.set(c.id, slug);
+            });
+          // El nombre con artículo (/el-chupacabras) también lleva a la bestia.
+          creatures
+            .filter((c) => slugOf.has(c.id))
+            .forEach((c) => {
+              const full = fullCreatureSlug(c);
+              if (full && !bySlug.has(full)) bySlug.set(full, c);
+            });
+          return { bySlug, slugOf };
+        }, [creatures]);
+
+        // Acepta el nombre (/chupacabras, /Chupacabras) o el ID (/ED-14042026-002).
+        const openFromLocation = useCallback((key) => {
+          const wanted = foldText(key).trim();
+          if (!wanted) return false;
+          const target =
+            slugIndex.bySlug.get(wanted) ||
+            creatures.find((c) => c.status !== "deleted" && String(c.id).toLowerCase() === wanted);
+          if (!target) return false;
+          if (target.id !== selectedCreature?.id) {
             setView("explorer");
             setDeclassPhase(0);
             setSelectedCreature(target);
           }
-        }, [creatures, selectedCreature?.id]);
+          return true;
+        }, [creatures, slugIndex, selectedCreature?.id]);
 
         const hashChecked = useRef(false);
         useEffect(() => {
           if (hashChecked.current || !dataReady || !creatures.length) return;
           hashChecked.current = true;
-          openFromHash();
-        }, [dataReady, creatures, openFromHash]);
+          // Dirección que no corresponde a ninguna bestia: se vuelve a la raíz.
+          if (!openFromLocation(INITIAL_DOSSIER)) {
+            history.replaceState(history.state, "", "/" + appSearch());
+          }
+        }, [dataReady, creatures, openFromLocation]);
 
+        // --- COMPARTIR EXPEDIENTE ---
+        // En móvil abre el menú de compartir del sistema (WhatsApp, etc.);
+        // en PC copia el enlace y el botón muestra "Copiado".
+        const shareCreature = async (c) => {
+          const slug = slugIndex.slugOf.get(c.id) || String(c.id).toLowerCase();
+          const url = `${window.location.origin}/${slug}`;
+          const isTouch = window.matchMedia("(pointer: coarse)").matches;
+          if (navigator.share && isTouch) {
+            try {
+              await navigator.share({
+                title: `${c.nombre} | Eldritch Dossier`,
+                text: `Expediente ${c.id}: ${c.nombre}`,
+                url,
+              });
+            } catch (_) {
+              // Cancelado por el usuario: no hay nada que hacer.
+            }
+            return;
+          }
+          try {
+            await navigator.clipboard.writeText(url);
+            setLinkCopied(true);
+            setTimeout(() => setLinkCopied(false), 2000);
+          } catch (_) {
+            window.prompt("Copia el enlace del expediente:", url);
+          }
+        };
+        useEffect(() => setLinkCopied(false), [selectedCreature?.id]);
+
+        // Enlaces antiguos con #ID pegados con la página ya abierta.
         useEffect(() => {
-          window.addEventListener("hashchange", openFromHash);
-          return () => window.removeEventListener("hashchange", openFromHash);
-        }, [openFromHash]);
+          const onHash = () => {
+            try {
+              openFromLocation(decodeURIComponent(window.location.hash.slice(1)));
+            } catch (_) {}
+          };
+          window.addEventListener("hashchange", onHash);
+          return () => window.removeEventListener("hashchange", onHash);
+        }, [openFromLocation]);
 
         useEffect(() => {
           if (!hashChecked.current) return;
-          const wanted = selectedCreature ? `#${encodeURIComponent(selectedCreature.id)}` : "";
-          if (window.location.hash === wanted) return;
-          const url = window.location.pathname + window.location.search + wanted;
+          const slug = selectedCreature ? slugIndex.slugOf.get(selectedCreature.id) : null;
+          const url = (slug ? `/${slug}` : "/") + appSearch();
+          if (window.location.pathname + window.location.search + window.location.hash === url) return;
           history.replaceState(history.state, "", url);
-        }, [selectedCreature?.id]);
+        }, [selectedCreature?.id, slugIndex]);
 
         useEffect(() => {
           if (view !== "atlas") setAtlasFocusId(null);
@@ -5849,6 +6164,9 @@
             className={`app-root min-h-screen relative pb-20 ${themeRlyeh ? "theme-rlyeh" : themeCorrupted ? "theme-corrupted" : ""}`}
           >
             {corruptionActive && <CorruptionOverlay />}
+            {forbiddenTerm && (
+              <ForbiddenOverlay term={forbiddenTerm} onClose={closeForbidden} />
+            )}
             {rlyehActive && <RlyehOverlay />}
             <header className="app-header relative z-[110] pt-8 pb-5 border-b border-emerald-900/40 px-6 bg-black/60 backdrop-blur-md">
               <div className="header-inner mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
@@ -6803,7 +7121,7 @@
                   </>
                 )}
               <div
-                className={`dossier-modal relative w-full max-w-5xl bg-black border-0 md:border shadow-2xl flex flex-col md:flex-row max-h-[100vh] md:max-h-[90vh] ${declassPhase === 0 ? "overflow-hidden" : "overflow-y-auto"} md:overflow-hidden ${selectedCreature.nivel_peligro === "Absoluto" ? "border-purple-500/30" : "border-emerald-500/30"}`}
+                className={`dossier-modal relative w-full max-w-5xl bg-black border-0 md:border shadow-2xl flex flex-col md:flex-row max-h-[100vh] md:max-h-[90vh] ${declassPhase === 0 ? "overflow-hidden" : "overflow-y-auto overflow-x-hidden"} md:overflow-hidden ${selectedCreature.nivel_peligro === "Absoluto" ? "border-purple-500/30" : "border-emerald-500/30"}`}
               >
                   {/* === DECLASSIFICATION OVERLAY === */}
                   {declassPhase === 0 && (
@@ -6878,6 +7196,13 @@
                       >
                         <Icon name="left" className="w-5 h-5" />
                         <span>Anterior</span>
+                      </button>
+                      <button
+                        onClick={() => shareCreature(selectedCreature)}
+                        aria-label="Compartir expediente"
+                      >
+                        <Icon name={linkCopied ? "check" : "share"} className="w-5 h-5" />
+                        <span>{linkCopied ? "Copiado" : "Compartir"}</span>
                       </button>
                       <button
                         onClick={() => exportCreatureReport(selectedCreature)}
@@ -6960,11 +7285,29 @@
                         }
                       >
                         <h2 className="text-3xl md:text-4xl font-black italic text-white uppercase mb-2 tracking-tighter leading-none">
-                          {selectedCreature.nombre}
+                          {dossierWatched ? (
+                            <span className="watched-title">
+                              <MorphText
+                                from={selectedCreature.nombre.toUpperCase()}
+                                to="SABEMOS QUE ESTÁS LEYENDO"
+                                duration={5000}
+                              />
+                            </span>
+                          ) : (
+                            selectedCreature.nombre
+                          )}
                         </h2>
                         <DangerBadge level={selectedCreature.nivel_peligro} />
                       </div>
                       <div className="hidden md:flex items-center gap-2">
+                        <button
+                          onClick={() => shareCreature(selectedCreature)}
+                          className="flex items-center gap-2 px-3 py-2 border border-emerald-800 text-emerald-500 text-[8px] font-black uppercase tracking-widest hover:bg-emerald-500 hover:text-black transition-all"
+                          aria-label="Compartir expediente"
+                        >
+                          <Icon name={linkCopied ? "check" : "share"} className="w-4 h-4" />
+                          {linkCopied ? "Copiado" : "Compartir"}
+                        </button>
                         <button
                           onClick={() => exportCreatureReport(selectedCreature)}
                           disabled={exportingReport}
