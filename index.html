@@ -250,6 +250,20 @@
         border-radius: 0 !important;
       }
 
+      /* El color de texto se vuelve a calcular dentro de la app para que siga
+         al tema activo (R'lyeh, corrupción); en body queda fijo en verde. */
+      .app-root {
+        color: rgb(var(--c-e500));
+      }
+
+      /* Los buscadores ya tienen su propio botón de limpiar: se oculta la X del navegador. */
+      input[type="search"]::-webkit-search-cancel-button,
+      input[type="search"]::-webkit-search-decoration {
+        -webkit-appearance: none;
+        appearance: none;
+        display: none;
+      }
+
       .chip-tag {
         display: inline-flex;
         align-items: center;
