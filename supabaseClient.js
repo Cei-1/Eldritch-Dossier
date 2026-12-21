@@ -124,11 +124,23 @@ async function supaChangePassword(currentPassword, newPassword) {
 //  LOAD CREATURES  (relational JOINs)
 // ============================================================
 
+// Nombre y apodo por separado. Si el apodo aún no está en su columna (registro
+// de antes de la migración 006), se toma del formato "Nombre (Apodo)".
+function supaSplitName(nombre, apodo) {
+  var n = String(nombre || '').trim();
+  var a = String(apodo || '').trim();
+  if (!a) {
+    var m = n.match(/^([^()]+?)\s*\(([^()]+)\)\s*$/);
+    if (m) { n = m[1].trim(); a = m[2].trim(); }
+  }
+  return { nombre: n, apodo: a };
+}
+
 async function supaLoadCreatures() {
   var result = await window._supabase
     .from('tb_creatures')
     .select([
-      'id', 'nombre', 'imagen_url', 'historia', 'descripcion_fisica', 'periodo',
+      'id', 'nombre', 'apodo', 'imagen_url', 'historia', 'descripcion_fisica', 'periodo',
       'location_kind', 'location_country', 'location_region', 'location_place', 'latitude', 'longitude',
       'status', 'created_at', 'updated_at', 'created_by', 'last_edited_by',
       'danger_level_id',
@@ -145,9 +157,11 @@ async function supaLoadCreatures() {
 
   // Transform each row into the legacy frontend shape
   return (result.data || []).map(function (c) {
+    var name = supaSplitName(c.nombre, c.apodo);
     return {
       id: c.id,
-      nombre: c.nombre,
+      nombre: name.nombre,
+      apodo: name.apodo,
       imagen_url: c.imagen_url,
       origen: {
         cultura: (c.tb_creaturecultures || []).map(function (r) { return r.ctl_cultures ? r.ctl_cultures.name : null; }).filter(Boolean),
@@ -260,6 +274,7 @@ async function supaUpsertCreature(creatureData, isEditing, currentUsername) {
   var row = {
     id: creatureId,
     nombre: creatureData.nombre,
+    apodo: (creatureData.apodo || '').trim() || null,
     imagen_url: creatureData.imagen_url,
     historia: creatureData.historia || '',
     descripcion_fisica: creatureData.descripcion_fisica || '',

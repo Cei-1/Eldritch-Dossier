@@ -1642,6 +1642,22 @@
         backdrop-filter: none !important;
       }
 
+      .dossier-card-alias {
+        margin-top: 5px;
+        color: rgb(var(--c-e700));
+        font-size: 12px;
+        font-style: italic;
+        line-height: 1.25;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: color 0.2s;
+      }
+
+      .dossier-card:hover .dossier-card-alias {
+        color: rgb(var(--c-e400));
+      }
+
       .dossier-card-meta {
         display: flex;
         align-items: center;
@@ -2484,6 +2500,11 @@
           display: none;
         }
 
+        .dossier-card-alias {
+          margin-top: 3px;
+          font-size: 11px;
+        }
+
         .dossier-card-title h3 {
           display: -webkit-box;
           -webkit-line-clamp: 3;
@@ -2919,6 +2940,9 @@
       // --- DIRECCIÓN POR EXPEDIENTE (/chupacabras) ---
       // Nombre de la bestia en la dirección: lo que va antes de "(", sin acentos.
       // "Kraken (El Monstruo...)" → "kraken"; "Baba Yaga" → "baba-yaga".
+      // Nombre con su apodo, para textos de una sola línea (alt, compartir, PDF).
+      const fullName = (c) =>
+        c?.apodo ? `${c.nombre} (${c.apodo})` : c?.nombre || "";
       const fullCreatureSlug = (c) =>
         foldText(String(c.nombre || "").split("(")[0])
           .replace(/[^a-z0-9]+/g, "-")
@@ -4399,7 +4423,7 @@
               <div className="w-full md:w-48 h-40 md:h-auto relative overflow-hidden shrink-0">
                 <img
                   src={supaThumbUrl(creature.imagen_url)}
-                  alt={`Imagen de ${creature.nombre}`}
+                  alt={`Imagen de ${fullName(creature)}`}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover grayscale opacity-30 group-hover:grayscale-0 group-hover:opacity-80 transition-all duration-700"
@@ -4424,10 +4448,15 @@
                 </div>
 
                 {/* Contenedor del nombre con altura mínima para evitar saltos */}
-                <div className="min-h-[60px] md:min-h-[80px] flex items-center">
+                <div className="min-h-[60px] md:min-h-[80px] flex flex-col justify-center">
                   <h3 className="text-2xl md:text-3xl font-black uppercase italic tracking-tighter text-emerald-500 group-hover:text-white transition-colors leading-tight">
                     <Scrambled text={creature.nombre} display={scrambledName} />
                   </h3>
+                  {creature.apodo && (
+                    <div className="mt-1 text-[12px] md:text-[13px] italic text-emerald-700 group-hover:text-emerald-400 transition-colors leading-snug">
+                      {creature.apodo}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-4 mt-1">
@@ -4614,7 +4643,7 @@
             popup.className = "font-mono min-w-[170px]";
             const title = document.createElement("div");
             title.className = "text-[12px] font-black uppercase leading-tight";
-            title.textContent = creature.nombre;
+            title.textContent = fullName(creature);
             const meta = document.createElement("div");
             meta.className = "text-[11px] mt-2 text-emerald-700 uppercase tracking-widest";
             meta.textContent = `${region.name} // ${creature.nivel_peligro || "SIN NIVEL"}`;
@@ -4743,6 +4772,7 @@
         const [formData, setFormData] = useState({
           id: "",
           nombre: "",
+          apodo: "",
           imagen_url: "",
           origen: { cultura: [], mitologia: [], periodo: "" },
           ubicacion: { tipo: "cultural_origin", pais: "", region: "", lugar: "", latitud: "", longitud: "" },
@@ -5401,6 +5431,7 @@
             const toArr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
             setFormData({
               ...creature,
+              apodo: creature.apodo || "",
               origen: {
                 cultura: toArr(creature.origen?.cultura),
                 mitologia: toArr(creature.origen?.mitologia),
@@ -5421,6 +5452,7 @@
           } else {
             setFormData({
               nombre: "",
+              apodo: "",
               imagen_url: "",
               origen: { cultura: [], mitologia: [], periodo: "" },
               ubicacion: { tipo: "cultural_origin", pais: "", region: "", lugar: "", latitud: "", longitud: "" },
@@ -5640,7 +5672,7 @@
               : 0;
             const titleWidth = reportImage ? pageWidth - margin * 2 - imageWidth - 10 : pageWidth - margin * 2;
             const titleLines = pdf.splitTextToSize(
-              (creature.nombre || "ENTIDAD SIN IDENTIFICAR").toUpperCase(),
+              (fullName(creature) || "ENTIDAD SIN IDENTIFICAR").toUpperCase(),
               titleWidth,
             );
             const titleLineHeight = 10;
@@ -5727,6 +5759,7 @@
               const searchableContent = [
                 c.id,
                 c.nombre,
+                c.apodo,
                 ...mythologies,
                 ...(c.habilidades || []),
                 ...(c.tags || []),
@@ -5962,7 +5995,7 @@
             try {
               await navigator.share({
                 title: `${c.nombre} | Eldritch Dossier`,
-                text: `Expediente ${c.id}: ${c.nombre}`,
+                text: `Expediente ${c.id}: ${fullName(c)}`,
                 url,
               });
             } catch (_) {
@@ -6680,7 +6713,7 @@
                               key={c.id}
                               role="button"
                               tabIndex="0"
-                              aria-label={`Abrir expediente de ${c.nombre}`}
+                              aria-label={`Abrir expediente de ${fullName(c)}`}
                               onClick={() => openCreature(c)}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter" || e.key === " ") {
@@ -6695,7 +6728,7 @@
                               >
                                 <img
                                   src={supaThumbUrl(c.imagen_url)}
-                                  alt={`Imagen de ${c.nombre}`}
+                                  alt={`Imagen de ${fullName(c)}`}
                                   loading="lazy"
                                   decoding="async"
                                   className="w-full h-full object-cover grayscale opacity-40 group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700"
@@ -6717,6 +6750,11 @@
                                 >
                                   {c.nombre}
                                 </h3>
+                                {c.apodo && (
+                                  <div className="dossier-card-alias">
+                                    {c.apodo}
+                                  </div>
+                                )}
                               </div>
                               <div className="dossier-card-meta">
                                 <span>
@@ -6849,15 +6887,37 @@
                   </div>
                   <div className="space-y-6">
                     <div>
-                      <label className="text-[11px] uppercase font-black text-emerald-900 block mb-1 tracking-widest italic">
+                      <label
+                        htmlFor="creature-nombre"
+                        className="text-[11px] uppercase font-black text-emerald-900 block mb-1 tracking-widest italic"
+                      >
                         Identidad
                       </label>
                       <input
+                        id="creature-nombre"
                         required
-                        className="w-full bg-emerald-950/10 border border-emerald-900 p-3 text-xs text-emerald-400 outline-none focus:border-emerald-500"
+                        placeholder="Nombre (ej. Adze)"
+                        className="w-full bg-emerald-950/10 border border-emerald-900 p-3 text-xs text-emerald-400 outline-none focus:border-emerald-500 placeholder:text-emerald-900"
                         value={formData.nombre}
                         onChange={(e) =>
                           setFormData({ ...formData, nombre: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="creature-apodo"
+                        className="text-[11px] uppercase font-black text-emerald-900 block mb-1 tracking-widest italic"
+                      >
+                        Apodo / Epíteto <span className="normal-case not-italic font-normal text-emerald-900/80">(opcional)</span>
+                      </label>
+                      <input
+                        id="creature-apodo"
+                        placeholder="Ej. La Luciérnaga Vampiro"
+                        className="w-full bg-emerald-950/10 border border-emerald-900 p-3 text-xs text-emerald-400 outline-none focus:border-emerald-500 placeholder:text-emerald-900"
+                        value={formData.apodo || ""}
+                        onChange={(e) =>
+                          setFormData({ ...formData, apodo: e.target.value })
                         }
                       />
                     </div>
@@ -7114,6 +7174,11 @@
                       <div className="text-sm text-emerald-400 font-bold">
                         {formData.nombre || "Sin nombre"}
                       </div>
+                      {formData.apodo?.trim() && (
+                        <div className="text-[12px] text-emerald-700 italic mt-1">
+                          {formData.apodo.trim()}
+                        </div>
+                      )}
                     </div>
                     <p className="text-[12px] text-emerald-800 font-black uppercase tracking-widest">
                       {isEditing
@@ -7309,7 +7374,7 @@
                   >
                     <img
                       src={selectedCreature.imagen_url}
-                      alt={`Imagen de ${selectedCreature.nombre}`}
+                      alt={`Imagen de ${fullName(selectedCreature)}`}
                       decoding="async"
                       className={`w-full h-full object-cover md:object-contain opacity-90 transition-opacity ${declassPhase === 1 ? "declass-scan" : ""} ${selectedCreature.nivel_peligro === "Absoluto" && declassPhase !== 0 ? "modal-absoluto-img" : ""}`}
                     />
@@ -7371,6 +7436,11 @@
                             selectedCreature.nombre
                           )}
                         </h2>
+                        {selectedCreature.apodo && !dossierWatched && (
+                          <div className="dossier-alias -mt-1 mb-3 text-sm md:text-base italic text-emerald-500/80 tracking-wide">
+                            {selectedCreature.apodo}
+                          </div>
+                        )}
                         <DangerBadge level={selectedCreature.nivel_peligro} />
                       </div>
                       <div className="hidden md:flex items-center gap-2">
