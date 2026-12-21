@@ -5549,6 +5549,8 @@
         }, [selectedCreature?.id]);
 
         // --- SWIPE NAVIGATION ---
+        // Con el expediente ya abierto, anterior/siguiente cambia de ficha
+        // directamente, sin repetir la animación de desclasificación.
         const navigateCreature = (dir) => {
           if (!selectedCreature) return;
           const idx = filtered.findIndex((c) => c.id === selectedCreature.id);
@@ -5557,7 +5559,7 @@
             dir === "next"
               ? filtered[(idx + 1) % filtered.length]
               : filtered[(idx - 1 + filtered.length) % filtered.length];
-          setDeclassPhase(0);
+          setDeclassPhase(2);
           setSelectedCreature(next);
         };
         const openAtlasCreature = useCallback((creature) => {
