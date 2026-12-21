@@ -664,6 +664,56 @@
         transition: opacity 0.8s ease-out;
       }
 
+      /* === EASTER EGG: PALABRAS PROHIBIDAS === */
+      .forbidden-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9998;
+        background: rgba(0, 0, 0, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        animation: forbiddenIn 0.3s steps(3) both;
+      }
+      .forbidden-card {
+        animation: forbiddenShake 0.45s steps(2) 2;
+      }
+      .forbidden-bar {
+        display: block;
+        height: 0.9em;
+        background: #1c1c1c;
+      }
+      @keyframes forbiddenIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes forbiddenShake {
+        0% { transform: translate(0, 0); }
+        25% { transform: translate(-7px, 2px); }
+        50% { transform: translate(6px, -3px); }
+        75% { transform: translate(-3px, -2px); }
+        100% { transform: translate(0, 0); }
+      }
+
+      /* === EASTER EGG: EL EXPEDIENTE QUE TE OBSERVA === */
+      .watched-title {
+        color: #dc2626;
+        animation: watchedPulse 2.4s ease-in-out infinite;
+      }
+      @keyframes watchedPulse {
+        0%, 100% { text-shadow: 0 0 0 transparent; }
+        50% { text-shadow: 0 0 14px rgba(220, 38, 38, 0.55); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .forbidden-overlay,
+        .forbidden-card,
+        .watched-title {
+          animation: none;
+        }
+      }
+
       /* === NYARLATHOTEP CORRUPTION THEME === */
       .theme-corrupted {
         --c-e400: 243 244 246;
@@ -2867,6 +2917,109 @@
         return display;
       }
 
+      // Convierte un texto en otro letra por letra, de izquierda a derecha.
+      const MorphText = ({ from, to, duration = 4000 }) => {
+        const len = Math.max(from.length, to.length);
+        const [n, setN] = useState(0);
+        useEffect(() => {
+          setN(0);
+          const id = setInterval(() => {
+            setN((v) => {
+              if (v >= len) {
+                clearInterval(id);
+                return v;
+              }
+              return v + 1;
+            });
+          }, duration / len);
+          return () => clearInterval(id);
+        }, [from, to]);
+        const glyphs = "!@#$%&*?/<>";
+        let out = "";
+        for (let i = 0; i < len; i++) {
+          if (i < n) out += to[i] || "";
+          else if (i === n) out += glyphs[Math.floor(Math.random() * glyphs.length)];
+          else out += from[i] || "";
+        }
+        return <Scrambled text={n >= len ? to : from} display={out} />;
+      };
+
+      // --- EASTER EGG: PALABRAS PROHIBIDAS ---
+      // Buscar alguna de estas palabras abre un expediente que "no existe".
+      // Ninguna es nombre de una criatura, así que no tapa búsquedas reales.
+      const FORBIDDEN_WORDS = ["necronomicon", "al azif", "alazif", "fhtagn", "phnglui", "ia ia"];
+      const forbiddenWordIn = (text) => {
+        const t = foldText(text).replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+        return FORBIDDEN_WORDS.find((w) => t.includes(w)) || null;
+      };
+
+      const ForbiddenOverlay = ({ term, onClose }) => {
+        const [step, setStep] = useState(0);
+        useEffect(() => {
+          const timers = [
+            setTimeout(() => setStep(1), 500),
+            setTimeout(() => setStep(2), 1700),
+            setTimeout(() => setStep(3), 3000),
+          ];
+          const onKey = (e) => {
+            if (e.key === "Escape") onClose();
+          };
+          document.addEventListener("keydown", onKey);
+          return () => {
+            timers.forEach(clearTimeout);
+            document.removeEventListener("keydown", onKey);
+          };
+        }, []);
+        const line1 = useScrambleText("ESTE EXPEDIENTE NO EXISTE", step >= 1, 900);
+        const line2 = useScrambleText("NO DEBERÍAS CONOCER ESA PALABRA", step >= 2, 1100);
+        return (
+          <div
+            className="forbidden-overlay"
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="Expediente restringido"
+            onClick={onClose}
+          >
+            <div className="corruption-glitch-layer"></div>
+            <div
+              className="forbidden-card relative w-full max-w-md border border-red-900/70 bg-black p-8 text-left"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="text-[9px] font-black uppercase tracking-[0.4em] text-red-600 mb-6">
+                [ Término restringido: «{term.trim().toUpperCase()}» ]
+              </div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-red-900 line-through mb-4">
+                ED-████████-███
+              </div>
+              <div className="space-y-2 mb-6" aria-hidden="true">
+                <span className="forbidden-bar w-3/4"></span>
+                <span className="forbidden-bar w-1/2"></span>
+              </div>
+              <div className="min-h-[3.5rem] space-y-2 text-sm md:text-base font-black italic uppercase text-gray-300">
+                {step >= 1 && <div><Scrambled text="Este expediente no existe" display={line1} /></div>}
+                {step >= 2 && <div className="text-red-500"><Scrambled text="No deberías conocer esa palabra" display={line2} /></div>}
+              </div>
+              <div className="space-y-2 mt-6 mb-8" aria-hidden="true">
+                <span className="forbidden-bar w-full"></span>
+                <span className="forbidden-bar w-5/6"></span>
+                <span className="forbidden-bar w-2/3"></span>
+              </div>
+              {step >= 3 && (
+                <div className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-600 mb-6">
+                  La consulta será eliminada del registro.
+                </div>
+              )}
+              <button
+                onClick={onClose}
+                className="w-full border border-red-900 py-3 text-[10px] font-black uppercase tracking-[0.4em] text-red-500 hover:bg-red-950/40 transition-colors"
+              >
+                [ Olvidar ]
+              </button>
+            </div>
+          </div>
+        );
+      };
+
       // --- DECLASSIFY ACCESS OVERLAY ---
       // Expedientes ya abiertos en esta visita: la segunda vez la animación es corta.
       const seenDossiers = new Set();
@@ -4409,6 +4562,9 @@
         const [showMobileSearch, setShowMobileSearch] = useState(false);
         const lovecraftCounter = useRef(0);
         const [corruptionActive, setCorruptionActive] = useState(false);
+        const [forbiddenTerm, setForbiddenTerm] = useState(null);
+        const forbiddenShown = useRef(new Set());
+        const [dossierWatched, setDossierWatched] = useState(false);
         const [themeCorrupted, setThemeCorrupted] = useState(() => {
           const saved = localStorage.getItem("eldritch_corruption");
           if (saved) {
@@ -5548,6 +5704,44 @@
             .forEach((el) => el.scrollTo({ top: 0 }));
         }, [selectedCreature?.id]);
 
+        // --- EASTER EGG: PALABRAS PROHIBIDAS ---
+        // Se espera a que deje de escribir; cada palabra salta una vez por visita.
+        useEffect(() => {
+          const word = forbiddenWordIn(search);
+          if (!word || forbiddenShown.current.has(word)) return;
+          const typed = search;
+          const timer = setTimeout(() => {
+            forbiddenShown.current.add(word);
+            setForbiddenTerm(typed);
+          }, 700);
+          return () => clearTimeout(timer);
+        }, [search]);
+        const closeForbidden = () => {
+          setForbiddenTerm(null);
+          setSearch("");
+          setPage(1);
+        };
+
+        // --- EASTER EGG: EL EXPEDIENTE QUE TE OBSERVA ---
+        // Con un expediente abierto y 2 minutos sin tocar nada, el título se
+        // reescribe solo. Cualquier movimiento lo devuelve a la normalidad.
+        useEffect(() => {
+          setDossierWatched(false);
+          if (!selectedCreature || declassPhase === 0 || zoomImage) return;
+          let timer = setTimeout(() => setDossierWatched(true), 120000);
+          const onActivity = () => {
+            setDossierWatched(false);
+            clearTimeout(timer);
+            timer = setTimeout(() => setDossierWatched(true), 120000);
+          };
+          const events = ["mousemove", "pointerdown", "keydown", "wheel", "touchstart", "scroll"];
+          events.forEach((ev) => document.addEventListener(ev, onActivity, { capture: true, passive: true }));
+          return () => {
+            clearTimeout(timer);
+            events.forEach((ev) => document.removeEventListener(ev, onActivity, { capture: true }));
+          };
+        }, [selectedCreature?.id, declassPhase === 0, zoomImage]);
+
         // --- SWIPE NAVIGATION ---
         // Con el expediente ya abierto, anterior/siguiente cambia de ficha
         // directamente, sin repetir la animación de desclasificación.
@@ -5840,6 +6034,9 @@
             className={`app-root min-h-screen relative pb-20 ${themeRlyeh ? "theme-rlyeh" : themeCorrupted ? "theme-corrupted" : ""}`}
           >
             {corruptionActive && <CorruptionOverlay />}
+            {forbiddenTerm && (
+              <ForbiddenOverlay term={forbiddenTerm} onClose={closeForbidden} />
+            )}
             {rlyehActive && <RlyehOverlay />}
             <header className="app-header relative z-[110] pt-8 pb-5 border-b border-emerald-900/40 px-6 bg-black/60 backdrop-blur-md">
               <div className="header-inner mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
@@ -6951,7 +7148,17 @@
                         }
                       >
                         <h2 className="text-3xl md:text-4xl font-black italic text-white uppercase mb-2 tracking-tighter leading-none">
-                          {selectedCreature.nombre}
+                          {dossierWatched ? (
+                            <span className="watched-title">
+                              <MorphText
+                                from={selectedCreature.nombre.toUpperCase()}
+                                to="SABEMOS QUE ESTÁS LEYENDO"
+                                duration={5000}
+                              />
+                            </span>
+                          ) : (
+                            selectedCreature.nombre
+                          )}
                         </h2>
                         <DangerBadge level={selectedCreature.nivel_peligro} />
                       </div>
