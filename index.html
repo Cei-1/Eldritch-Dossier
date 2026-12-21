@@ -2877,6 +2877,25 @@
       body .text-emerald-950 {
         color: rgb(var(--c-e600));
       }
+
+      /* Etiquetas del expediente (Cultura, Mitología, Período, Ubicación). */
+      .dossier-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: rgb(var(--c-e400));
+        font-weight: 900;
+        font-style: normal;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+      }
+      .dossier-label::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: rgb(var(--c-e500));
+        box-shadow: 0 0 6px rgb(var(--c-e500) / 0.7);
+      }
     </style>
   </head>
 
@@ -7335,7 +7354,7 @@
                       }
                     >
                       <div>
-                        <div className="text-emerald-900 mb-2 italic">
+                        <div className="dossier-label mb-2">
                           Cultura
                         </div>
                         <div className="flex flex-wrap gap-1">
@@ -7358,7 +7377,7 @@
                         </div>
                       </div>
                       <div>
-                        <div className="text-emerald-900 mb-2 italic">
+                        <div className="dossier-label mb-2">
                           Mitología
                         </div>
                         <div className="flex flex-wrap gap-1">
@@ -7383,7 +7402,7 @@
                         </div>
                       </div>
                       <div>
-                        <div className="text-emerald-900 mb-2 italic">
+                        <div className="dossier-label mb-2">
                           Período
                         </div>
                         <div className="text-emerald-400">
@@ -7398,7 +7417,7 @@
                       return (
                         <div className={`flex flex-wrap items-center justify-between gap-3 -mt-2 text-[11px] uppercase font-black tracking-widest ${declassPhase === 1 ? "declass-field" : ""}`}>
                           <div className="min-w-0">
-                            <span className="text-emerald-900 italic mr-2">Ubicación</span>
+                            <span className="dossier-label flex mb-2">Ubicación</span>
                             <span className="text-emerald-400">{place || `${region.name} (aprox.)`}</span>
                           </div>
                           <button
