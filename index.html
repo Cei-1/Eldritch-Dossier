@@ -4109,7 +4109,9 @@
       };
 
       // --- CHANGE PASSWORD MODAL (Supabase Auth) ---
-      const UpdateKeyModal = ({ onClose, onSuccess }) => {
+      // recovery: se llegó desde el enlace del correo de recuperación; no se
+      // pide la contraseña actual (el usuario la olvidó) y el enlace ya da sesión.
+      const UpdateKeyModal = ({ onClose, onSuccess, recovery = false }) => {
         const [currentPassword, setCurrentPassword] = useState("");
         const [password, setPassword] = useState("");
         const [confirmPassword, setConfirmPassword] = useState("");
@@ -4118,7 +4120,7 @@
 
         const handleSubmit = async (e) => {
           e.preventDefault();
-          if (!currentPassword) {
+          if (!recovery && !currentPassword) {
             setError("Ingresa tu contraseña actual");
             return;
           }
@@ -4130,14 +4132,18 @@
             setError("Mínimo 6 caracteres");
             return;
           }
-          if (currentPassword === password) {
+          if (!recovery && currentPassword === password) {
             setError("La nueva contraseña debe ser diferente");
             return;
           }
           setLoading(true);
           setError("");
           try {
-            await supaChangePassword(currentPassword, password);
+            if (recovery) {
+              await supaUpdatePassword(password);
+            } else {
+              await supaChangePassword(currentPassword, password);
+            }
             onSuccess();
           } catch (err) {
             setError(err.message || "Error de actualización");
@@ -4158,7 +4164,7 @@
                   [ SEGURIDAD_DE_CUENTA ]
                 </div>
                 <h3 className="text-xl font-black uppercase tracking-tighter italic text-emerald-500">
-                  CAMBIAR CONTRASEÑA
+                  {recovery ? "NUEVA CONTRASEÑA" : "CAMBIAR CONTRASEÑA"}
                 </h3>
               </div>
 
@@ -4169,6 +4175,7 @@
               )}
 
               <form onSubmit={handleSubmit} className="space-y-6">
+                {!recovery && (
                 <div className="flex flex-col gap-2">
                   <label className="text-[11px] uppercase font-black text-emerald-900 block tracking-widest italic text-center">
                     Contraseña actual
@@ -4189,6 +4196,7 @@
                     />
                   </div>
                 </div>
+                )}
                 <div className="flex flex-col gap-2">
                   <label className="text-[11px] uppercase font-black text-emerald-900 block tracking-widest italic text-center">
                     Nueva contraseña
@@ -4200,6 +4208,7 @@
                     <input
                       type="password"
                       required
+                      autoFocus={recovery}
                       autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -4637,6 +4646,7 @@
         const [userRole, setUserRole] = useState(null);
         const [showAuthModal, setShowAuthModal] = useState(false);
         const [showUpdateKeyModal, setShowUpdateKeyModal] = useState(false);
+        const [recoveryMode, setRecoveryMode] = useState(false);
         const [showSettingsModal, setShowSettingsModal] = useState(false);
         const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
         const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -4909,6 +4919,7 @@
               setShowLogoutConfirm(false);
             } else if (showUpdateKeyModal) {
               setShowUpdateKeyModal(false);
+              setRecoveryMode(false);
             } else if (showAuthModal) {
               setShowAuthModal(false);
             } else if (showSettingsModal) {
@@ -4949,14 +4960,30 @@
               if (event === "SIGNED_OUT") {
                 setCurrentUser(null);
                 setUserRole(null);
-              } else if (event === "PASSWORD_RECOVERY") {
-                // El usuario ha sido redirigido de vuelta con el token de recuperación en la URL
-                setShowUpdateKeyModal(true);
               }
             },
           );
           return () => subscription.unsubscribe();
         }, []);
+
+        // --- ENLACE DE RECUPERACIÓN DE CONTRASEÑA ---
+        // supabaseClient.js captura el evento PASSWORD_RECOVERY al cargar (suele
+        // ocurrir antes de que React monte) y deja window._passwordRecovery.
+        useEffect(() => {
+          const openRecovery = () => {
+            setRecoveryMode(true);
+            setShowUpdateKeyModal(true);
+          };
+          if (window._passwordRecovery) openRecovery();
+          window.addEventListener("eldritch:password-recovery", openRecovery);
+          return () => window.removeEventListener("eldritch:password-recovery", openRecovery);
+        }, []);
+        // Enlace caducado o ya usado: se avisa cuando termina la pantalla de arranque.
+        useEffect(() => {
+          if (loading || !window._recoveryLinkError) return;
+          window._recoveryLinkError = false;
+          showToast("ENLACE DE RECUPERACIÓN EXPIRADO: SOLICITA OTRO", "error");
+        }, [loading]);
 
         // --- AMBIENT AUDIO SYSTEM ---
         // Initializes <audio> element once and manages user preference via localStorage.
@@ -7614,6 +7641,7 @@
                       onClick={() => {
                         setShowSettingsModal(false);
                         setShowLogoutConfirm(false);
+                        setRecoveryMode(false);
                         setShowUpdateKeyModal(true);
                       }}
                       className="w-full py-4 bg-emerald-950/10 border border-emerald-900 text-emerald-500 font-black uppercase text-[12px] tracking-widest hover:bg-emerald-500 hover:text-black transition-all flex items-center justify-center gap-3"
@@ -7667,9 +7695,16 @@
             {/* === UPDATE KEY MODAL === */}
             {showUpdateKeyModal && (
               <UpdateKeyModal
-                onClose={() => setShowUpdateKeyModal(false)}
+                recovery={recoveryMode}
+                onClose={() => {
+                  setShowUpdateKeyModal(false);
+                  setRecoveryMode(false);
+                  window._passwordRecovery = false;
+                }}
                 onSuccess={() => {
                   setShowUpdateKeyModal(false);
+                  setRecoveryMode(false);
+                  window._passwordRecovery = false;
                   showToast("CONTRASEÑA ACTUALIZADA", "success");
                 }}
               />

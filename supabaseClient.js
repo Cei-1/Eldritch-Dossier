@@ -18,6 +18,18 @@ window._supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   }
 });
 
+// Enlace de recuperación de contraseña. Supabase lee el token del enlace en
+// cuanto se crea el cliente, antes de que la app (React + Babel) termine de
+// cargar; por eso se escucha aquí y se deja el aviso en window para la app.
+window._passwordRecovery = false;
+window._recoveryLinkError = /error_code=otp_expired/.test(window.location.hash + window.location.search);
+window._supabase.auth.onAuthStateChange(function (event) {
+  if (event === 'PASSWORD_RECOVERY') {
+    window._passwordRecovery = true;
+    window.dispatchEvent(new Event('eldritch:password-recovery'));
+  }
+});
+
 function supaFriendlyError(error) {
   if (!error) return new Error('Ocurrió un error desconocido.');
   var messages = {
@@ -71,9 +83,11 @@ async function supaGetProfile(userId) {
 }
 
 async function supaResetPasswordForEmail(email) {
-  // Envía el correo con el enlace que retornará a la página actual con hash #type=recovery
+  // Envía el correo con el enlace que regresa a la raíz del sitio con #type=recovery.
+  // Siempre la raíz: una dirección de bestia (/chupacabras) no está en la lista
+  // de direcciones permitidas de Supabase.
   var result = await window._supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + window.location.pathname,
+    redirectTo: window.location.origin + '/',
   });
   if (result.error) throw result.error;
 }
