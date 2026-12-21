@@ -676,6 +676,9 @@
       .declass-stamp-fade {
         opacity: 0;
         transition: opacity 0.8s ease-out;
+        /* Misma posición que al final de stampSlam: sin esto el sello invisible
+           queda corrido a la derecha y en móvil el expediente se desplaza de lado. */
+        transform: translate(-50%, -50%) rotate(-12deg);
       }
 
       /* === EASTER EGG: PALABRAS PROHIBIDAS === */
@@ -7107,7 +7110,7 @@
                   </>
                 )}
               <div
-                className={`dossier-modal relative w-full max-w-5xl bg-black border-0 md:border shadow-2xl flex flex-col md:flex-row max-h-[100vh] md:max-h-[90vh] ${declassPhase === 0 ? "overflow-hidden" : "overflow-y-auto"} md:overflow-hidden ${selectedCreature.nivel_peligro === "Absoluto" ? "border-purple-500/30" : "border-emerald-500/30"}`}
+                className={`dossier-modal relative w-full max-w-5xl bg-black border-0 md:border shadow-2xl flex flex-col md:flex-row max-h-[100vh] md:max-h-[90vh] ${declassPhase === 0 ? "overflow-hidden" : "overflow-y-auto overflow-x-hidden"} md:overflow-hidden ${selectedCreature.nivel_peligro === "Absoluto" ? "border-purple-500/30" : "border-emerald-500/30"}`}
               >
                   {/* === DECLASSIFICATION OVERLAY === */}
                   {declassPhase === 0 && (
