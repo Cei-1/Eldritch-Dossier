@@ -2573,7 +2573,7 @@
           bottom: 0;
           z-index: 160;
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 6px;
           padding: 8px 10px max(8px, env(safe-area-inset-bottom));
           border-top: 1px solid rgb(var(--c-e800) / 0.7);
@@ -2886,6 +2886,38 @@
       // --- SCRAMBLE TEXT HOOK ---
       // Texto sin acentos ni mayúsculas, para comparar búsquedas.
       const foldText = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      // --- DIRECCIÓN POR EXPEDIENTE (/chupacabras) ---
+      // Nombre de la bestia en la dirección: lo que va antes de "(", sin acentos.
+      // "Kraken (El Monstruo...)" → "kraken"; "Baba Yaga" → "baba-yaga".
+      const fullCreatureSlug = (c) =>
+        foldText(String(c.nombre || "").split("(")[0])
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+      // Sin artículo inicial: "El Chupacabras" → "chupacabras".
+      const creatureSlug = (c) =>
+        fullCreatureSlug(c).replace(/^(el|la|los|las)-(?=.)/, "") || String(c.id).toLowerCase();
+      // Expediente que pide la dirección al cargar: /slug, ?b=slug (lo deja
+      // 404.html en GitHub Pages) o el antiguo #ID.
+      const INITIAL_DOSSIER = (() => {
+        const fromParam = new URLSearchParams(window.location.search).get("b");
+        let path = "";
+        try {
+          path = decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, "");
+        } catch (_) {}
+        if (path === "index.html") path = "";
+        let hash = "";
+        try {
+          hash = decodeURIComponent(window.location.hash.slice(1));
+        } catch (_) {}
+        return fromParam || path || hash || "";
+      })();
+      // Dirección sin expediente abierto: la raíz, sin ?b.
+      const appSearch = () => {
+        const params = new URLSearchParams(window.location.search);
+        params.delete("b");
+        const q = params.toString();
+        return q ? `?${q}` : "";
+      };
       // Nombre de una habilidad: lo que va antes de ":" ("Vuelo: puede volar..." → "Vuelo").
       const abilityName = (ability) => String(ability || "").split(":")[0].trim();
 
@@ -3220,6 +3252,10 @@
           download: (
             <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           ),
+          share: (
+            <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          ),
+          check: <path d="M5 13l4 4L19 7" />,
           upload: (
             <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           ),
@@ -4550,6 +4586,7 @@
         const [bootDone, setBootDone] = useState(false);
         const [saving, setSaving] = useState(false);
         const [exportingReport, setExportingReport] = useState(false);
+        const [linkCopied, setLinkCopied] = useState(false);
         const [error, setError] = useState(null);
         const [view, setView] = useState("explorer");
         const [search, setSearch] = useState("");
@@ -4816,9 +4853,9 @@
         useEffect(() => {
           // Push una sola entrada centinela al montar la app
           if (!backGuardPushed.current) {
-            // La entrada base queda sin #ID: así Atrás nunca reabre un expediente.
+            // La entrada base queda sin expediente: así Atrás nunca reabre uno.
             const fullUrl = window.location.href;
-            history.replaceState(history.state, "", window.location.pathname + window.location.search);
+            history.replaceState(history.state, "", "/" + appSearch());
             history.pushState({ eldritchGuard: true }, "", fullUrl);
             backGuardPushed.current = true;
           }
@@ -5775,39 +5812,104 @@
           setSelectedCreature(creature);
         }, []);
 
-        // --- ENLACE POR EXPEDIENTE (#ID) ---
+        // --- ENLACE POR EXPEDIENTE (/chupacabras) ---
         // La dirección refleja el expediente abierto, para poder compartirlo.
         // Se usa replaceState para no romper la guardia del botón Atrás.
-        const openFromHash = useCallback(() => {
-          const id = decodeURIComponent(window.location.hash.slice(1));
-          if (!id) return;
-          const target = creatures.find((c) => c.id === id && c.status !== "deleted");
-          if (target && target.id !== selectedCreature?.id) {
+        const slugIndex = useMemo(() => {
+          const bySlug = new Map();
+          const slugOf = new Map();
+          creatures
+            .filter((c) => c.status !== "deleted")
+            .forEach((c) => {
+              let slug = creatureSlug(c);
+              // Dos bestias con el mismo nombre: la segunda usa su ID.
+              if (bySlug.has(slug)) slug = String(c.id).toLowerCase();
+              bySlug.set(slug, c);
+              slugOf.set(c.id, slug);
+            });
+          // El nombre con artículo (/el-chupacabras) también lleva a la bestia.
+          creatures
+            .filter((c) => slugOf.has(c.id))
+            .forEach((c) => {
+              const full = fullCreatureSlug(c);
+              if (full && !bySlug.has(full)) bySlug.set(full, c);
+            });
+          return { bySlug, slugOf };
+        }, [creatures]);
+
+        // Acepta el nombre (/chupacabras, /Chupacabras) o el ID (/ED-14042026-002).
+        const openFromLocation = useCallback((key) => {
+          const wanted = foldText(key).trim();
+          if (!wanted) return false;
+          const target =
+            slugIndex.bySlug.get(wanted) ||
+            creatures.find((c) => c.status !== "deleted" && String(c.id).toLowerCase() === wanted);
+          if (!target) return false;
+          if (target.id !== selectedCreature?.id) {
             setView("explorer");
             setDeclassPhase(0);
             setSelectedCreature(target);
           }
-        }, [creatures, selectedCreature?.id]);
+          return true;
+        }, [creatures, slugIndex, selectedCreature?.id]);
 
         const hashChecked = useRef(false);
         useEffect(() => {
           if (hashChecked.current || !dataReady || !creatures.length) return;
           hashChecked.current = true;
-          openFromHash();
-        }, [dataReady, creatures, openFromHash]);
+          // Dirección que no corresponde a ninguna bestia: se vuelve a la raíz.
+          if (!openFromLocation(INITIAL_DOSSIER)) {
+            history.replaceState(history.state, "", "/" + appSearch());
+          }
+        }, [dataReady, creatures, openFromLocation]);
 
+        // --- COMPARTIR EXPEDIENTE ---
+        // En móvil abre el menú de compartir del sistema (WhatsApp, etc.);
+        // en PC copia el enlace y el botón muestra "Copiado".
+        const shareCreature = async (c) => {
+          const slug = slugIndex.slugOf.get(c.id) || String(c.id).toLowerCase();
+          const url = `${window.location.origin}/${slug}`;
+          const isTouch = window.matchMedia("(pointer: coarse)").matches;
+          if (navigator.share && isTouch) {
+            try {
+              await navigator.share({
+                title: `${c.nombre} | Eldritch Dossier`,
+                text: `Expediente ${c.id}: ${c.nombre}`,
+                url,
+              });
+            } catch (_) {
+              // Cancelado por el usuario: no hay nada que hacer.
+            }
+            return;
+          }
+          try {
+            await navigator.clipboard.writeText(url);
+            setLinkCopied(true);
+            setTimeout(() => setLinkCopied(false), 2000);
+          } catch (_) {
+            window.prompt("Copia el enlace del expediente:", url);
+          }
+        };
+        useEffect(() => setLinkCopied(false), [selectedCreature?.id]);
+
+        // Enlaces antiguos con #ID pegados con la página ya abierta.
         useEffect(() => {
-          window.addEventListener("hashchange", openFromHash);
-          return () => window.removeEventListener("hashchange", openFromHash);
-        }, [openFromHash]);
+          const onHash = () => {
+            try {
+              openFromLocation(decodeURIComponent(window.location.hash.slice(1)));
+            } catch (_) {}
+          };
+          window.addEventListener("hashchange", onHash);
+          return () => window.removeEventListener("hashchange", onHash);
+        }, [openFromLocation]);
 
         useEffect(() => {
           if (!hashChecked.current) return;
-          const wanted = selectedCreature ? `#${encodeURIComponent(selectedCreature.id)}` : "";
-          if (window.location.hash === wanted) return;
-          const url = window.location.pathname + window.location.search + wanted;
+          const slug = selectedCreature ? slugIndex.slugOf.get(selectedCreature.id) : null;
+          const url = (slug ? `/${slug}` : "/") + appSearch();
+          if (window.location.pathname + window.location.search + window.location.hash === url) return;
           history.replaceState(history.state, "", url);
-        }, [selectedCreature?.id]);
+        }, [selectedCreature?.id, slugIndex]);
 
         useEffect(() => {
           if (view !== "atlas") setAtlasFocusId(null);
@@ -7082,6 +7184,13 @@
                         <span>Anterior</span>
                       </button>
                       <button
+                        onClick={() => shareCreature(selectedCreature)}
+                        aria-label="Compartir expediente"
+                      >
+                        <Icon name={linkCopied ? "check" : "share"} className="w-5 h-5" />
+                        <span>{linkCopied ? "Copiado" : "Compartir"}</span>
+                      </button>
+                      <button
                         onClick={() => exportCreatureReport(selectedCreature)}
                         disabled={exportingReport}
                         aria-label="Descargar informe PDF"
@@ -7177,6 +7286,14 @@
                         <DangerBadge level={selectedCreature.nivel_peligro} />
                       </div>
                       <div className="hidden md:flex items-center gap-2">
+                        <button
+                          onClick={() => shareCreature(selectedCreature)}
+                          className="flex items-center gap-2 px-3 py-2 border border-emerald-800 text-emerald-500 text-[8px] font-black uppercase tracking-widest hover:bg-emerald-500 hover:text-black transition-all"
+                          aria-label="Compartir expediente"
+                        >
+                          <Icon name={linkCopied ? "check" : "share"} className="w-4 h-4" />
+                          {linkCopied ? "Copiado" : "Compartir"}
+                        </button>
                         <button
                           onClick={() => exportCreatureReport(selectedCreature)}
                           disabled={exportingReport}
