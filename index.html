@@ -91,6 +91,7 @@
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <script src="./supabaseClient.js"></script>
     <script src="./offlineStore.js"></script>
+    <script src="./creatureCard.js"></script>
 
     <!-- Tailwind CSS para el diseño -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1632,6 +1633,58 @@
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 10px;
+      }
+
+      /* --- Carta para compartir --- */
+      .share-card-preview {
+        width: min(100%, 340px);
+        aspect-ratio: 900 / 1260;
+        border: 1px solid rgb(var(--c-e800));
+        background: #020907;
+        box-shadow: 0 0 60px rgb(var(--c-e500) / 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .share-card-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .share-card-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        color: rgb(var(--c-e500));
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .share-card-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 64px;
+        text-transform: uppercase;
+        border: 1px solid rgb(var(--c-e800));
+        color: rgb(var(--c-e400));
+        transition: background-color 0.2s, color 0.2s;
+      }
+      .share-card-btn:hover:not(:disabled) {
+        background: rgb(var(--c-e500));
+        color: #000;
+      }
+      .share-card-btn.primary {
+        background: rgb(var(--c-e500));
+        border-color: rgb(var(--c-e500));
+        color: #000;
+      }
+      .share-card-btn:disabled {
+        opacity: 0.35;
       }
 
       /* --- Copia local (sin conexión) --- */
@@ -3386,6 +3439,9 @@
             <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
           ),
           check: <path d="M5 13l4 4L19 7" />,
+          link: (
+            <path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          ),
           star: (
             <path d="M11.48 3.5a.56.56 0 011.04 0l2.13 5.11a.56.56 0 00.48.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 00-.19.56l1.29 5.38a.56.56 0 01-.84.61l-4.73-2.89a.56.56 0 00-.58 0l-4.73 2.89a.56.56 0 01-.84-.61l1.29-5.38a.56.56 0 00-.19-.56l-4.2-3.6a.56.56 0 01.32-.99l5.52-.44a.56.56 0 00.48-.35l2.13-5.11z" />
           ),
@@ -3885,6 +3941,58 @@
       };
 
       // --- CONFIRM DELETE MODAL ---
+      // Vista previa de la carta para compartir. El menú de compartir del
+      // celular solo se abre justo después de un toque, por eso la carta se
+      // genera primero y se comparte con el botón de esta ventana.
+      const ShareCardModal = ({ card, linkCopied, onShare, onDownload, onCopyLink, onClose }) => (
+        <div className="fixed inset-0 z-[420] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Compartir expediente">
+          <div className="absolute inset-0 bg-black/95 backdrop-blur-md" onClick={onClose}></div>
+          <div className="share-card-panel relative w-full max-w-sm flex flex-col items-center gap-4">
+            <div className="share-card-preview">
+              {card.imageUrl ? (
+                <img src={card.imageUrl} alt={`Carta de ${card.name}`} />
+              ) : (
+                <div className="share-card-loading">
+                  <Icon name="loader" className="w-6 h-6 animate-spin" />
+                  <span>Generando carta...</span>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-2 w-full text-[11px] font-black uppercase tracking-[0.15em]">
+              <button
+                type="button"
+                onClick={onShare}
+                disabled={!card.blob}
+                className="share-card-btn primary"
+              >
+                <Icon name="share" className="w-5 h-5" />
+                Compartir
+              </button>
+              <button
+                type="button"
+                onClick={onDownload}
+                disabled={!card.blob}
+                className="share-card-btn"
+              >
+                <Icon name="download" className="w-5 h-5" />
+                Imagen
+              </button>
+              <button type="button" onClick={onCopyLink} className="share-card-btn">
+                <Icon name={linkCopied ? "check" : "link"} className="w-5 h-5" />
+                {linkCopied ? "Copiado" : "Enlace"}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full py-3 border border-emerald-900 text-emerald-700 hover:text-emerald-400 text-[12px] font-black uppercase tracking-widest"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+      );
+
       // Fecha legible de la copia local: "22/12/2026 18:40".
       const formatSnapshotDate = (iso) =>
         iso
@@ -4937,6 +5045,9 @@
         const [offlineProgress, setOfflineProgress] = useState(null); // { phase, done, total }
         const [offlineSize, setOfflineSize] = useState(null);
         const [offlineBannerHidden, setOfflineBannerHidden] = useState(false);
+        // Carta para compartir: { id, name, slug, url, blob, imageUrl }
+        const [shareCard, setShareCard] = useState(null);
+        const shareRequest = useRef(0);
         const [showMobileSearch, setShowMobileSearch] = useState(false);
         const lovecraftCounter = useRef(0);
         const [corruptionActive, setCorruptionActive] = useState(false);
@@ -5221,6 +5332,8 @@
             } else if (showUpdateKeyModal) {
               setShowUpdateKeyModal(false);
               setRecoveryMode(false);
+            } else if (shareCard) {
+              closeShareCard();
             } else if (showAuthModal) {
               setShowAuthModal(false);
             } else if (showSettingsModal) {
@@ -5247,7 +5360,7 @@
           zoomImage, showExitConfirm, deleteConfirm, saveConfirm,
           showLogoutConfirm, showUpdateKeyModal, showAuthModal,
           showSettingsModal, showMobileSearch,
-          selectedCreature, view,
+          selectedCreature, view, shareCard,
         ]);
 
         // --- SUPABASE AUTH STATE LISTENER ---
@@ -6233,28 +6346,80 @@
         // --- COMPARTIR EXPEDIENTE ---
         // En móvil abre el menú de compartir del sistema (WhatsApp, etc.);
         // en PC copia el enlace y el botón muestra "Copiado".
-        const shareCreature = async (c) => {
+        // --- COMPARTIR: carta del expediente + enlace ---
+        const creatureUrl = (c) => {
           const slug = slugIndex.slugOf.get(c.id) || String(c.id).toLowerCase();
-          const url = `${window.location.origin}/${slug}`;
-          const isTouch = window.matchMedia("(pointer: coarse)").matches;
-          if (navigator.share && isTouch) {
-            try {
-              await navigator.share({
-                title: `${c.nombre} | Eldritch Dossier`,
-                text: `Expediente ${c.id}: ${fullName(c)}`,
-                url,
-              });
-            } catch (_) {
-              // Cancelado por el usuario: no hay nada que hacer.
+          return { slug, url: `${window.location.origin}/${slug}` };
+        };
+        const closeShareCard = () => {
+          shareRequest.current++;
+          setShareCard((prev) => {
+            if (prev?.imageUrl) URL.revokeObjectURL(prev.imageUrl);
+            return null;
+          });
+        };
+        const shareCreature = async (c) => {
+          if (offlineMode) return;
+          const { slug, url } = creatureUrl(c);
+          const request = ++shareRequest.current;
+          setShareCard({ id: c.id, name: fullName(c), slug, url, blob: null, imageUrl: null });
+          try {
+            const blob = await createCreatureCard(c, {
+              url,
+              displayUrl: url.replace(/^https?:\/\//, ""),
+            });
+            if (request !== shareRequest.current) return;
+            setShareCard((prev) =>
+              prev && prev.id === c.id
+                ? { ...prev, blob, imageUrl: URL.createObjectURL(blob) }
+                : prev,
+            );
+          } catch (err) {
+            console.error("Error generando la carta:", err);
+            if (request === shareRequest.current) {
+              showToast("No se pudo generar la carta; usa el enlace", "error");
             }
-            return;
           }
+        };
+        const copyShareLink = async (url) => {
           try {
             await navigator.clipboard.writeText(url);
             setLinkCopied(true);
             setTimeout(() => setLinkCopied(false), 2000);
           } catch (_) {
             window.prompt("Copia el enlace del expediente:", url);
+          }
+        };
+        const downloadShareCard = (card) => {
+          if (!card?.blob) return;
+          const a = document.createElement("a");
+          a.href = card.imageUrl;
+          a.download = `${card.slug}-eldritch-dossier.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        };
+        const shareCardNative = async (card) => {
+          if (!card?.blob) return;
+          const file = new File([card.blob], `${card.slug}-eldritch-dossier.png`, { type: "image/png" });
+          const text = `Expediente ${card.id}: ${card.name}\n${card.url}`;
+          try {
+            if (navigator.canShare?.({ files: [file] })) {
+              // El enlace va en el texto: varias apps ignoran "url" cuando hay imagen.
+              await navigator.share({ files: [file], title: `${card.name} | Eldritch Dossier`, text });
+            } else if (navigator.share) {
+              await navigator.share({ title: `${card.name} | Eldritch Dossier`, text, url: card.url });
+            } else {
+              // Escritorio sin menú de compartir: guardar la imagen y copiar el enlace.
+              downloadShareCard(card);
+              await copyShareLink(card.url);
+              showToast("Carta descargada y enlace copiado");
+            }
+          } catch (err) {
+            if (err?.name !== "AbortError") {
+              console.warn("No se pudo compartir:", err);
+              showToast("No se pudo abrir el menú de compartir", "error");
+            }
           }
         };
         useEffect(() => setLinkCopied(false), [selectedCreature?.id]);
@@ -6285,6 +6450,11 @@
         // --- ESCAPE CIERRA LA IMAGEN AMPLIADA O EL EXPEDIENTE ---
         useEffect(() => {
           const onKey = (e) => {
+            // Con la carta para compartir abierta, Escape la cierra y nada más.
+            if (shareCard) {
+              if (e.key === "Escape") closeShareCard();
+              return;
+            }
             // Flechas: anterior/siguiente con un expediente abierto (no mientras se escribe).
             if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && selectedCreature && !zoomImage && declassPhase !== 0) {
               const tag = (e.target && e.target.tagName) || "";
@@ -6302,7 +6472,7 @@
           };
           document.addEventListener("keydown", onKey);
           return () => document.removeEventListener("keydown", onKey);
-        }, [zoomImage, selectedCreature, declassPhase, filtered]);
+        }, [zoomImage, selectedCreature, declassPhase, filtered, shareCard]);
         const handleSwipeStart = (e) => {
           const t = e.touches[0];
           swipeRef.current = { startX: t.clientX, startY: t.clientY };
@@ -7524,6 +7694,17 @@
                   </div>
                 </div>
               </div>
+            )}
+
+            {shareCard && (
+              <ShareCardModal
+                card={shareCard}
+                linkCopied={linkCopied}
+                onShare={() => shareCardNative(shareCard)}
+                onDownload={() => downloadShareCard(shareCard)}
+                onCopyLink={() => copyShareLink(shareCard.url)}
+                onClose={closeShareCard}
+              />
             )}
 
             {showOfflinePanel && (

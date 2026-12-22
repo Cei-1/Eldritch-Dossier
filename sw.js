@@ -1,5 +1,5 @@
-const CACHE_NAME = 'eldritch-shell-v47';
-const RUNTIME_CACHE = 'eldritch-runtime-v47';
+const CACHE_NAME = 'eldritch-shell-v48';
+const RUNTIME_CACHE = 'eldritch-runtime-v48';
 // Copia local que el usuario descarga desde la app (offlineStore.js). No lleva
 // versión: solo cambia cuando el usuario pulsa Descargar o Borrar copia.
 const OFFLINE_CACHE = 'eldritch-offline';
@@ -9,6 +9,7 @@ const APP_SHELL = [
   './index.html',
   './supabaseClient.js',
   './offlineStore.js',
+  './creatureCard.js',
   './manifest.json',
   './logo.png',
   './icon-192x192.png',
@@ -100,7 +101,9 @@ async function audioNetworkFirst(request) {
 
 async function cacheFirst(request) {
   const cached = await caches.match(request);
-  if (cached) return cached;
+  // Una copia opaca (guardada desde un <img>) no sirve a una petición CORS,
+  // como la de la carta para compartir: se pide de nuevo y se reemplaza.
+  if (cached && !(cached.type === 'opaque' && request.mode === 'cors')) return cached;
   const response = await fetch(request);
   if (response.ok || response.type === 'opaque') {
     const cache = await caches.open(RUNTIME_CACHE);
@@ -163,7 +166,7 @@ self.addEventListener('fetch', (event) => {
 
   // El cliente de Supabase define la forma de los expedientes. Debe cargarse
   // primero desde red para que las nuevas columnas estén disponibles de inmediato.
-  if (url.pathname.endsWith('/supabaseClient.js') || url.pathname.endsWith('/offlineStore.js')) {
+  if (url.pathname.endsWith('/supabaseClient.js') || url.pathname.endsWith('/offlineStore.js') || url.pathname.endsWith('/creatureCard.js')) {
     event.respondWith(networkFirst(request));
     return;
   }
