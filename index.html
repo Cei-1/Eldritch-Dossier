@@ -1649,16 +1649,6 @@
         background: #fbbf24;
         box-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
       }
-      .offline-open-mobile {
-        position: absolute;
-        top: calc(12px + env(safe-area-inset-top));
-        right: 14px;
-        z-index: 5;
-        padding: 8px;
-        border: 1px solid rgb(var(--c-e900));
-        color: rgb(var(--c-e600));
-        background: rgba(0, 0, 0, 0.6);
-      }
       .offline-panel-status {
         display: grid;
         gap: 8px;
@@ -4081,7 +4071,7 @@
       };
 
       // --- AUTH MODAL (Supabase Auth) ---
-      const AuthModal = ({ onLogin, onRegister, onClose }) => {
+      const AuthModal = ({ onLogin, onRegister, onClose, onOfflineArchive }) => {
         const [tab, setTab] = useState("login");
         const [email, setEmail] = useState("");
         const [username, setUsername] = useState("");
@@ -4373,6 +4363,15 @@
               >
                 Cancelar
               </button>
+              {onOfflineArchive && (
+                <button
+                  type="button"
+                  onClick={onOfflineArchive}
+                  className="md:hidden mt-3 w-full py-3 border border-emerald-800 text-emerald-500 text-[12px] font-black uppercase tracking-widest flex items-center justify-center gap-2"
+                >
+                  <Icon name="download" className="w-4 h-4" /> Archivo sin conexión
+                </button>
+              )}
             </div>
           </div>
         );
@@ -5179,13 +5178,7 @@
               showToast("Conexión restaurada", "success");
             }
           };
-          const goOffline = () => {
-            setIsOnline(false);
-            showToast(
-              "Modo sin conexión: edición y favoritos bloqueados",
-              "error",
-            );
-          };
+          const goOffline = () => setIsOnline(false);
           window.addEventListener("online", goOnline);
           window.addEventListener("offline", goOffline);
           return () => {
@@ -6529,14 +6522,6 @@
             )}
             {rlyehActive && <RlyehOverlay />}
             <header className="app-header relative z-[110] pt-8 pb-5 border-b border-emerald-900/40 px-6 bg-black/60 backdrop-blur-md">
-              <button
-                onClick={() => setShowOfflinePanel(true)}
-                className={`offline-open-btn offline-open-mobile md:hidden ${offlineOutdated || offlineMode ? "has-dot" : ""}`}
-                title="Archivo sin conexión"
-                aria-label="Archivo sin conexión"
-              >
-                <Icon name="download" className="w-5 h-5" />
-              </button>
               <div className="header-inner mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
                 <div
                   onClick={() => {
@@ -7685,13 +7670,14 @@
                       </button>
                       <button
                         onClick={() => shareCreature(selectedCreature)}
+                        disabled={offlineMode}
                         aria-label="Compartir expediente"
                       >
                         <Icon name={linkCopied ? "check" : "share"} className="w-6 h-6" />
                       </button>
                       <button
                         onClick={() => exportCreatureReport(selectedCreature)}
-                        disabled={exportingReport}
+                        disabled={exportingReport || offlineMode}
                         aria-label="Descargar informe PDF"
                       >
                         <Icon
@@ -7800,6 +7786,7 @@
                         </button>
                         <button
                           onClick={() => shareCreature(selectedCreature)}
+                          disabled={offlineMode}
                           className="dossier-icon-btn hidden md:inline-flex"
                           aria-label={linkCopied ? "Enlace copiado" : "Compartir expediente"}
                           title={linkCopied ? "Enlace copiado" : "Compartir"}
@@ -7808,7 +7795,7 @@
                         </button>
                         <button
                           onClick={() => exportCreatureReport(selectedCreature)}
-                          disabled={exportingReport}
+                          disabled={exportingReport || offlineMode}
                           className="dossier-icon-btn hidden md:inline-flex"
                           aria-label={exportingReport ? "Generando PDF" : "Descargar informe PDF"}
                           title={exportingReport ? "Generando PDF" : "Descargar PDF"}
@@ -7977,14 +7964,6 @@
                         ))}
                       </div>
                     </div>
-                    <button
-                      onClick={() => exportCreatureReport(selectedCreature)}
-                      disabled={exportingReport}
-                      className="md:hidden flex items-center justify-center gap-2 py-3 border border-emerald-800 text-emerald-500 text-[11px] font-black uppercase tracking-[0.18em] hover:bg-emerald-500 hover:text-black transition-all disabled:opacity-40"
-                    >
-                      <Icon name={exportingReport ? "loader" : "download"} className={exportingReport ? "w-4 h-4 animate-spin" : "w-4 h-4"} />
-                      {exportingReport ? "Generando informe" : "Descargar informe PDF"}
-                    </button>
                     {canEdit && (
                         <div
                           className={`pt-10 grid ${userRole === 1 ? "grid-cols-2" : "grid-cols-1"} gap-4 pb-4 ${declassPhase === 1 ? "declass-field" : ""}`}
@@ -8019,6 +7998,10 @@
                 onLogin={handleAuthLogin}
                 onRegister={handleAuthRegister}
                 onClose={() => setShowAuthModal(false)}
+                onOfflineArchive={() => {
+                  setShowAuthModal(false);
+                  setShowOfflinePanel(true);
+                }}
               />
             )}
 
@@ -8071,6 +8054,21 @@
                       className="w-full py-4 bg-emerald-950/10 border border-emerald-900 text-emerald-500 font-black uppercase text-[12px] tracking-widest hover:bg-emerald-500 hover:text-black transition-all flex items-center justify-center gap-3"
                     >
                       <Icon name="settings" /> Cambiar contraseña
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowSettingsModal(false);
+                        setShowLogoutConfirm(false);
+                        setShowOfflinePanel(true);
+                      }}
+                      className="md:hidden w-full py-4 bg-emerald-950/10 border border-emerald-900 text-emerald-500 font-black uppercase text-[12px] tracking-widest flex items-center justify-center gap-3"
+                    >
+                      <Icon name="download" /> Archivo sin conexión
+                      {offlineOutdated && (
+                        <span className="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true"></span>
+                      )}
                     </button>
 
                     {!showLogoutConfirm ? (
@@ -8409,7 +8407,10 @@
                       : setShowAuthModal(true);
                   }}
                 >
-                  <Icon name="settings" /> Cuenta
+                  <span className={`relative inline-flex ${offlineOutdated ? "offline-open-btn has-dot" : ""}`}>
+                    <Icon name="settings" />
+                  </span>{" "}
+                  Cuenta
                 </button>
               </nav>
               <div className="desktop-status flex items-center gap-4">

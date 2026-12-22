@@ -1,5 +1,5 @@
-const CACHE_NAME = 'eldritch-shell-v46';
-const RUNTIME_CACHE = 'eldritch-runtime-v46';
+const CACHE_NAME = 'eldritch-shell-v47';
+const RUNTIME_CACHE = 'eldritch-runtime-v47';
 // Copia local que el usuario descarga desde la app (offlineStore.js). No lleva
 // versión: solo cambia cuando el usuario pulsa Descargar o Borrar copia.
 const OFFLINE_CACHE = 'eldritch-offline';
@@ -61,6 +61,43 @@ async function networkFirst(request) {
   }
 }
 
+// Audio: primero la red. Sin conexión se sirve el MP3 guardado; si el
+// reproductor pide un fragmento (Range), se recorta el archivo y se responde
+// 206, que es lo que esperan Safari y Chrome móvil.
+async function audioNetworkFirst(request) {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    const cached = await caches.match(request.url, { ignoreVary: true, ignoreSearch: true });
+    if (!cached) throw error;
+    const range = request.headers.get('range');
+    if (!range) return cached;
+    const blob = await cached.blob();
+    const match = /bytes=(\d*)-(\d*)/.exec(range);
+    const size = blob.size;
+    let start = match && match[1] ? Number(match[1]) : 0;
+    let end = match && match[2] ? Number(match[2]) : size - 1;
+    if (match && !match[1] && match[2]) {
+      start = Math.max(0, size - Number(match[2]));
+      end = size - 1;
+    }
+    end = Math.min(end, size - 1);
+    if (start > end || start >= size) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+    }
+    return new Response(blob.slice(start, end + 1), {
+      status: 206,
+      statusText: 'Partial Content',
+      headers: {
+        'Content-Type': cached.headers.get('Content-Type') || 'audio/mpeg',
+        'Content-Range': `bytes ${start}-${end}/${size}`,
+        'Content-Length': String(end - start + 1),
+        'Accept-Ranges': 'bytes',
+      },
+    });
+  }
+}
+
 async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
@@ -110,7 +147,11 @@ self.addEventListener('fetch', (event) => {
   // Los reproductores móviles solicitan MP3 por fragmentos (Range). Responder
   // esos fragmentos desde Cache Storage puede devolver un 200 completo en vez
   // de un 206 parcial y Safari/Chrome móvil rechaza la reproducción.
-  if (url.pathname.includes('/assets/audio/') || request.headers.has('range')) {
+  if (url.pathname.includes('/assets/audio/')) {
+    event.respondWith(audioNetworkFirst(request));
+    return;
+  }
+  if (request.headers.has('range')) {
     event.respondWith(fetch(request));
     return;
   }

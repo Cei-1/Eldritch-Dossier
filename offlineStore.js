@@ -42,6 +42,10 @@ function offlineAppFiles() {
   var urls = new Set([
     location.origin + '/',
     location.origin + '/index.html',
+    // Efectos de sonido (imagen y easter eggs).
+    location.origin + '/assets/audio/Glitch.mp3',
+    location.origin + '/assets/audio/Interferencia.mp3',
+    location.origin + '/assets/audio/Tormenta.mp3',
   ]);
   document
     .querySelectorAll('script[src], link[rel="stylesheet"][href], link[rel="manifest"][href], link[rel~="icon"][href], link[rel="apple-touch-icon"][href]')
