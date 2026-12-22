@@ -5198,7 +5198,7 @@
             setLiveFingerprint(offlineFingerprint(data, myths));
             setDataSource("live");
 
-            setSyncStatus("Enlace_Supabase_Activo");
+            setSyncStatus("Enlace_Activo");
 
             // 2. Restaurar sesión activa de Supabase Auth
             try {
@@ -5280,7 +5280,7 @@
             if (dataSourceRef.current === "local") {
               // Con conexión de nuevo: volver a los datos de Supabase.
               manualReloadRef.current?.({ quiet: true });
-              showToast("Conexión restaurada: datos de Supabase", "success");
+              showToast("Conexión restaurada: archivo actualizado", "success");
             } else {
               showToast("Conexión restaurada", "success");
             }
@@ -5634,7 +5634,7 @@
             discardImages(replaced, data);
             setView("explorer");
             setIsEditing(false);
-            setSyncStatus("Enlace_Supabase_Activo");
+            setSyncStatus("Enlace_Activo");
             showToast(
               isEditing
                 ? "✅ Registro actualizado"
@@ -5671,7 +5671,7 @@
             setCreatures(data);
             discardImages([deletedImage], data);
             setSelectedCreature(null);
-            setSyncStatus("Enlace_Supabase_Activo");
+            setSyncStatus("Enlace_Activo");
             showToast("🗑️ Registro eliminado");
           } catch (err) {
             showToast(`Error: ${err.message}`, "error");
@@ -5754,7 +5754,7 @@
             if (myths.length) setMythologyCatalog(myths);
             setLiveFingerprint(offlineFingerprint(data, myths));
             setDataSource("live");
-            setSyncStatus("Enlace_Supabase_Activo");
+            setSyncStatus("Enlace_Activo");
             if (!quiet) showToast(`✅ ${data.length} criaturas cargadas`);
           } catch (err) {
             showToast(`Error: ${err.message}`, "error");
@@ -8459,7 +8459,7 @@
 
             <footer className="app-footer fixed bottom-0 left-0 right-0 p-5 border-t border-emerald-950 bg-black/90 flex justify-between items-center px-10 text-[11px] font-black text-emerald-950 tracking-[0.3em] uppercase backdrop-blur-md z-[120]">
               <div className="desktop-status hidden sm:block italic opacity-60">
-                Eldritch_Dossier // V6.0_Supabase
+                Eldritch_Dossier
               </div>
               <nav
                 className={`mobile-command-bar ${canEdit ? "has-register" : ""}`}
@@ -8530,7 +8530,7 @@
                   ></div>
                   {syncStatus ||
                     (creatures.length > 0
-                      ? "Enlace_Supabase_Activo"
+                      ? "Enlace_Activo"
                       : "Conectando...")}
                 </div>
               </div>
