@@ -436,6 +436,31 @@ function supaThumbUrl(url) {
   return url.replace(/\.(webp|jpg)$/, '-thumb.$1');
 }
 
+// Ruta dentro del bucket de una URL pública ("ID/123.webp"); null si la URL no es del bucket.
+function supaImagePath(url) {
+  var marker = '/storage/v1/object/public/' + SUPA_IMAGE_BUCKET + '/';
+  var i = url ? url.indexOf(marker) : -1;
+  if (i === -1) return null;
+  return decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
+}
+
+// Borra del bucket las imágenes (principal y miniatura) de las URLs dadas.
+// Las URLs que no son del bucket se ignoran. Requiere rol Erudito o Archivista.
+async function supaDeleteImages(urls) {
+  var paths = [];
+  (urls || []).forEach(function (url) {
+    var main = supaImagePath(url);
+    if (!main) return;
+    paths.push(main);
+    var thumb = supaImagePath(supaThumbUrl(url));
+    if (thumb && thumb !== main) paths.push(thumb);
+  });
+  if (!paths.length) return [];
+  var result = await window._supabase.storage.from(SUPA_IMAGE_BUCKET).remove(paths);
+  if (result.error) throw result.error;
+  return paths;
+}
+
 // ============================================================
 //  DELETE CREATURE
 // ============================================================

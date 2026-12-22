@@ -4987,6 +4987,7 @@
               file,
               isEditing ? formData.id : "",
             );
+            editorUploadsRef.current.push(url);
             setFormData((prev) => ({ ...prev, imagen_url: url }));
             showToast("📷 Imagen optimizada y subida");
           } catch (err) {
@@ -5476,6 +5477,30 @@
         };
 
         // --- GUARDAR CRIATURA (Supabase) ---
+        // --- LIMPIEZA DE IMÁGENES ---
+        // Cada imagen se sube con nombre nuevo, así que la anterior queda en el
+        // bucket. Se anotan las subidas de esta edición y la imagen original
+        // para borrar las que ya no use ninguna criatura.
+        const editorUploadsRef = useRef([]);
+        const editorOriginalImageRef = useRef(null);
+        const discardImages = async (urls, creatureList) => {
+          const inUse = new Set((creatureList || []).map((c) => c.imagen_url));
+          const unused = [...new Set(urls)].filter((u) => u && !inUse.has(u));
+          if (!unused.length) return;
+          try {
+            await supaDeleteImages(unused);
+          } catch (err) {
+            console.warn("No se pudieron borrar imágenes sin uso:", err);
+          }
+        };
+        // Salir del editor sin guardar: borrar lo que se subió en esa edición.
+        useEffect(() => {
+          if (view === "editor" || !editorUploadsRef.current.length) return;
+          const pending = editorUploadsRef.current;
+          editorUploadsRef.current = [];
+          discardImages(pending, creatures);
+        }, [view]);
+
         const handleSave = (e) => {
           e.preventDefault();
           if (offlineMode) {
@@ -5493,9 +5518,18 @@
           setSaving(true);
           try {
             await supaUpsertCreature(formData, isEditing, currentUser);
+            // Imágenes que dejaron de usarse: la original (si cambió) y las
+            // subidas de esta edición que no quedaron como definitivas.
+            const replaced = [
+              ...editorUploadsRef.current,
+              editorOriginalImageRef.current,
+            ].filter((u) => u && u !== formData.imagen_url);
+            editorUploadsRef.current = [];
+            editorOriginalImageRef.current = formData.imagen_url || null;
             // Recargar datos desde Supabase
             const data = await supaLoadCreatures();
             setCreatures(data);
+            discardImages(replaced, data);
             setView("explorer");
             setIsEditing(false);
             setSyncStatus("Enlace_Supabase_Activo");
@@ -5526,12 +5560,14 @@
         const confirmDelete = async () => {
           if (!deleteConfirm) return;
           const id = deleteConfirm.id;
+          const deletedImage = deleteConfirm.imagen_url;
           setDeleteConfirm(null);
           setSaving(true);
           try {
             await supaDeleteCreature(id);
             const data = await supaLoadCreatures();
             setCreatures(data);
+            discardImages([deletedImage], data);
             setSelectedCreature(null);
             setSyncStatus("Enlace_Supabase_Activo");
             showToast("🗑️ Registro eliminado");
@@ -5544,6 +5580,12 @@
 
         // --- ABRIR EDITOR ---
         const openEditor = (creature = null) => {
+          // Una edición nueva: descartar lo subido en la anterior sin guardar.
+          if (editorUploadsRef.current.length) {
+            discardImages(editorUploadsRef.current, creatures);
+            editorUploadsRef.current = [];
+          }
+          editorOriginalImageRef.current = creature?.imagen_url || null;
           if (creature) {
             const toArr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
             setFormData({
