@@ -6096,16 +6096,8 @@
             if (c.status === "deleted") return false;
             if (filterFavorites && !favoriteIds.has(c.id)) return false;
             if (search) {
-              const m = c.origen?.mitologia;
-              const mythologies = Array.isArray(m) ? m : m ? [m] : [];
-              const searchableContent = [
-                c.id,
-                c.nombre,
-                c.apodo,
-                ...mythologies,
-                ...(c.habilidades || []),
-                ...(c.tags || []),
-              ]
+              // Solo nombre, ID y apodo.
+              const searchableContent = [c.id, c.nombre, c.apodo]
                 .filter(Boolean)
                 .join(" ");
               // Sin acentos ni mayúsculas: "ahuizotl" encuentra "Ahuízotl".
@@ -6828,7 +6820,7 @@
                       />
                       <input
                         type="search"
-                        placeholder="NOMBRE, ID, ETIQUETA..."
+                        placeholder="NOMBRE, ID O APODO..."
                         aria-label="Buscar expedientes"
                         className="w-full bg-black border border-emerald-900/30 py-2 pl-10 pr-9 text-[12px] focus:border-emerald-500 outline-none placeholder:text-emerald-900 uppercase"
                         value={search}
@@ -8303,7 +8295,7 @@
                       autoFocus
                       type="search"
                       value={search}
-                      placeholder="NOMBRE, ID, ETIQUETA..."
+                      placeholder="NOMBRE, ID O APODO..."
                       onChange={(e) => {
                         setSearch(e.target.value);
                         setPage(1);
