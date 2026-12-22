@@ -1787,9 +1787,9 @@
         border-color: rgb(var(--c-e500));
       }
       .favorites-toggle.active {
-        border-color: #fbbf24;
-        color: #fbbf24;
-        background: rgba(251, 191, 36, 0.08);
+        border-color: rgb(var(--c-e400));
+        color: rgb(var(--c-e400));
+        background: rgb(var(--c-e500) / 0.1);
       }
       .favorites-toggle.active svg,
       .favorite-btn.active svg,
@@ -1797,7 +1797,7 @@
         fill: currentColor;
       }
       .favorites-toggle.active strong {
-        color: #fbbf24;
+        color: rgb(var(--c-e400));
       }
       .favorite-btn {
         display: inline-flex;
@@ -1822,17 +1822,17 @@
         pointer-events: none;
       }
       .favorite-btn:hover {
-        border-color: #fbbf24;
-        color: #fbbf24;
+        border-color: rgb(var(--c-e400));
+        color: rgb(var(--c-e400));
       }
       .favorite-btn:active {
         transform: scale(0.92);
       }
       .favorite-btn.active {
-        border-color: #fbbf24;
-        color: #fbbf24;
-        background: rgba(251, 191, 36, 0.1);
-        box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+        border-color: rgb(var(--c-e400));
+        color: rgb(var(--c-e400));
+        background: rgb(var(--c-e500) / 0.12);
+        box-shadow: 0 0 12px rgb(var(--c-e500) / 0.35);
       }
       .card-favorite-mark {
         position: absolute;
@@ -1840,9 +1840,9 @@
         left: 8px;
         display: flex;
         padding: 4px;
-        color: #fbbf24;
+        color: rgb(var(--c-e400));
         background: rgba(0, 0, 0, 0.75);
-        border: 1px solid rgba(251, 191, 36, 0.6);
+        border: 1px solid rgb(var(--c-e500) / 0.6);
       }
 
       .sidebar-field {
@@ -3098,9 +3098,6 @@
         const q = params.toString();
         return q ? `?${q}` : "";
       };
-      // Nombre de una habilidad: lo que va antes de ":" ("Vuelo: puede volar..." → "Vuelo").
-      const abilityName = (ability) => String(ability || "").split(":")[0].trim();
-
       // Muestra la animación de cifrado solo a la vista; los lectores de pantalla leen el texto real.
       const Scrambled = ({ text, display }) => (
         <>
@@ -5012,7 +5009,6 @@
         const [view, setView] = useState("explorer");
         const [search, setSearch] = useState("");
         const [filterMito, setFilterMito] = useState("");
-        const [filterAbility, setFilterAbility] = useState("");
         const [selectedCreature, setSelectedCreature] = useState(null);
         const [page, setPage] = useState(1);
         const [syncStatus, setSyncStatus] = useState("");
@@ -5856,17 +5852,6 @@
           return [...set].sort();
         }, [creatures, mythologyCatalog]);
 
-        const allAbilities = useMemo(() => {
-          const abilities = new Set();
-          creatures.forEach((creature) => {
-            (creature.habilidades || []).forEach((ability) => {
-              const name = abilityName(ability);
-              if (name) abilities.add(name);
-            });
-          });
-          return [...abilities].sort((a, b) => a.localeCompare(b));
-        }, [creatures]);
-
         const exportCreatureReport = async (creature) => {
           if (!window.jspdf?.jsPDF) {
             showToast("El generador de PDF no está disponible. Recarga la aplicación.", "error");
@@ -6133,13 +6118,6 @@
               if (!arr.some((v) => v === filterMito)) return false;
             }
             if (filterDanger && c.nivel_peligro !== filterDanger) return false;
-            if (
-              filterAbility.trim() &&
-              !(c.habilidades || []).some((ability) =>
-                foldText(abilityName(ability)).includes(foldText(filterAbility.trim())),
-              )
-            )
-              return false;
             return true;
           });
           // Sort
@@ -6163,7 +6141,7 @@
             return 0;
           });
           return result;
-        }, [creatures, search, filterMito, filterDanger, filterAbility, sortBy, filterFavorites, favoriteIds]);
+        }, [creatures, search, filterMito, filterDanger, sortBy, filterFavorites, favoriteIds]);
 
         // En móvil se acumulan resultados ("cargar más"); en escritorio se pagina.
         const currentItems = isMobileLayout
@@ -6216,13 +6194,11 @@
         const activeFilterCount =
           (filterMito ? 1 : 0) +
           (filterDanger ? 1 : 0) +
-          (filterAbility.trim() ? 1 : 0) +
           (filterFavorites ? 1 : 0);
         const clearAllFilters = () => {
           setSearch("");
           setFilterMito("");
           setFilterDanger("");
-          setFilterAbility("");
           setFilterFavorites(false);
           setPage(1);
         };
@@ -6926,19 +6902,6 @@
                         </select>
                       </label>
                       <label className="sidebar-field">
-                        <span>Habilidad</span>
-                        <input
-                          type="search"
-                          list="ability-suggestions"
-                          placeholder="Escribe: vuelo, fuerza..."
-                          value={filterAbility}
-                          onChange={(e) => {
-                            setFilterAbility(e.target.value);
-                            setPage(1);
-                          }}
-                        />
-                      </label>
-                      <label className="sidebar-field">
                         <span>Orden</span>
                         <select
                           value={sortBy}
@@ -7115,19 +7078,6 @@
                             aria-label={`Quitar filtro ${filterDanger}`}
                           >
                             Nivel: {filterDanger}{" "}
-                            <Icon name="x" className="w-3 h-3" />
-                          </button>
-                        )}
-                        {filterAbility && (
-                          <button
-                            className="filter-chip"
-                            onClick={() => {
-                              setFilterAbility("");
-                              setPage(1);
-                            }}
-                            aria-label={`Quitar filtro ${filterAbility}`}
-                          >
-                            {filterAbility}{" "}
                             <Icon name="x" className="w-3 h-3" />
                           </button>
                         )}
@@ -7323,7 +7273,7 @@
                       <p className="text-[12px] text-emerald-700 uppercase tracking-widest mt-2">Zonas culturales aproximadas y {filtered.length} expediente{filtered.length === 1 ? "" : "s"} localizados</p>
                     </div>
                   </div>
-                  <div className="atlas-filters hidden md:grid grid-cols-2 lg:grid-cols-4 gap-2 mb-5">
+                  <div className="atlas-filters hidden md:grid grid-cols-2 lg:grid-cols-3 gap-2 mb-5">
                     <input
                       type="search"
                       value={search}
@@ -7339,12 +7289,11 @@
                       <option value="">Nivel de peligro</option>
                       {Object.keys(dangerOrder).map((danger) => <option key={danger} value={danger}>{danger}</option>)}
                     </select>
-                    <input type="search" list="ability-suggestions" placeholder="Habilidad..." aria-label="Filtrar por habilidad" className="bg-black border border-emerald-900/40 py-3 px-3 text-[12px] text-emerald-500 outline-none focus:border-emerald-500 uppercase" value={filterAbility} onChange={(e) => { setFilterAbility(e.target.value); setPage(1); }} />
                   </div>
                   {(search || activeFilterCount > 0) && (
                     <div className="atlas-active-filters md:hidden flex items-center justify-between gap-3 mb-4 border border-emerald-900/50 bg-emerald-950/20 px-3 py-2 text-[11px] uppercase tracking-widest text-emerald-500">
                       <span className="truncate">
-                        Consulta activa: {[filterFavorites && "★ Favoritos", search && `"${search}"`, filterMito, filterDanger, filterAbility].filter(Boolean).join(" · ")}
+                        Consulta activa: {[filterFavorites && "★ Favoritos", search && `"${search}"`, filterMito, filterDanger].filter(Boolean).join(" · ")}
                       </span>
                       <button type="button" onClick={clearAllFilters} className="shrink-0 border border-emerald-700 px-2 py-1 font-black text-emerald-400">
                         Limpiar
@@ -8315,12 +8264,6 @@
 
             {/* Settings modal removed — Supabase config is in supabaseClient.js */}
 
-            {/* Sugerencias para los campos de habilidad (filtran mientras escribes). */}
-            <datalist id="ability-suggestions">
-              {allAbilities.map((ability) => (
-                <option key={ability} value={ability} />
-              ))}
-            </datalist>
 
             {showMobileSearch && (
               <>
@@ -8419,20 +8362,8 @@
                         </option>
                       ))}
                     </select>
-                    <input
-                      type="search"
-                      list="ability-suggestions"
-                      className="mobile-filter-select"
-                      aria-label="Filtrar por habilidad"
-                      placeholder="Habilidad..."
-                      value={filterAbility}
-                      onChange={(e) => {
-                        setFilterAbility(e.target.value);
-                        setPage(1);
-                      }}
-                    />
                     <select
-                      className="mobile-filter-select"
+                      className="mobile-filter-select col-span-2"
                       aria-label="Ordenar expedientes"
                       value={sortBy}
                       onChange={(e) => {
@@ -8465,7 +8396,6 @@
                   {(search ||
                     filterMito ||
                     filterDanger ||
-                    filterAbility ||
                     filterFavorites ||
                     sortBy !== "nombre") && (
                     <button
@@ -8473,7 +8403,6 @@
                         setSearch("");
                         setFilterMito("");
                         setFilterDanger("");
-                        setFilterAbility("");
                         setFilterFavorites(false);
                         setSortBy("nombre");
                         setPage(1);
