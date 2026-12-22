@@ -1816,6 +1816,90 @@
         gap: 10px;
       }
 
+      /* --- Favoritos --- */
+      .favorites-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid rgb(var(--c-e900) / 0.7);
+        color: rgb(var(--c-e500));
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+      }
+      .favorites-toggle span {
+        flex: 1;
+        text-align: left;
+      }
+      .favorites-toggle strong {
+        color: rgb(var(--c-e700));
+      }
+      .favorites-toggle:hover {
+        border-color: rgb(var(--c-e500));
+      }
+      .favorites-toggle.active {
+        border-color: #fbbf24;
+        color: #fbbf24;
+        background: rgba(251, 191, 36, 0.08);
+      }
+      .favorites-toggle.active svg,
+      .favorite-btn.active svg,
+      .card-favorite-mark svg {
+        fill: currentColor;
+      }
+      .favorites-toggle.active strong {
+        color: #fbbf24;
+      }
+      .favorite-btn {
+        display: inline-flex;
+      }
+      /* .dossier-icon-btn toma display de Tailwind (hidden md:inline-flex). */
+      .favorite-btn,
+      .dossier-icon-btn {
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border: 1px solid rgb(var(--c-e800));
+        color: rgb(var(--c-e500));
+        transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+      }
+      .dossier-icon-btn:hover {
+        background: rgb(var(--c-e500));
+        color: #000;
+      }
+      .dossier-icon-btn:disabled {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+      .favorite-btn:hover {
+        border-color: #fbbf24;
+        color: #fbbf24;
+      }
+      .favorite-btn:active {
+        transform: scale(0.92);
+      }
+      .favorite-btn.active {
+        border-color: #fbbf24;
+        color: #fbbf24;
+        background: rgba(251, 191, 36, 0.1);
+        box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+      }
+      .card-favorite-mark {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        display: flex;
+        padding: 4px;
+        color: #fbbf24;
+        background: rgba(0, 0, 0, 0.75);
+        border: 1px solid rgba(251, 191, 36, 0.6);
+      }
+
       .sidebar-field {
         display: grid;
         gap: 6px;
@@ -3410,6 +3494,9 @@
             <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
           ),
           check: <path d="M5 13l4 4L19 7" />,
+          star: (
+            <path d="M11.48 3.5a.56.56 0 011.04 0l2.13 5.11a.56.56 0 00.48.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 00-.19.56l1.29 5.38a.56.56 0 01-.84.61l-4.73-2.89a.56.56 0 00-.58 0l-4.73 2.89a.56.56 0 01-.84-.61l1.29-5.38a.56.56 0 00-.19-.56l-4.2-3.6a.56.56 0 01.32-.99l5.52-.44a.56.56 0 00.48-.35l2.13-5.11z" />
+          ),
           upload: (
             <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           ),
@@ -4793,6 +4880,9 @@
         const [atlasFocusId, setAtlasFocusId] = useState(null);
         const [toast, setToast] = useState(null);
         const [filterDanger, setFilterDanger] = useState("");
+        // Favoritos del usuario con sesión (ids de criatura) y filtro "solo favoritos".
+        const [favoriteIds, setFavoriteIds] = useState(() => new Set());
+        const [filterFavorites, setFilterFavorites] = useState(false);
         const [sortBy, setSortBy] = useState("nombre");
         const [deleteConfirm, setDeleteConfirm] = useState(null);
         const [saveConfirm, setSaveConfirm] = useState(false);
@@ -5120,6 +5210,53 @@
           );
           return () => subscription.unsubscribe();
         }, []);
+
+        // --- FAVORITOS ---
+        // Se cargan al iniciar sesión y se vacían al cerrarla.
+        useEffect(() => {
+          if (!currentUser) {
+            setFavoriteIds(new Set());
+            setFilterFavorites(false);
+            return;
+          }
+          let cancelled = false;
+          supaLoadFavorites()
+            .then((ids) => {
+              if (!cancelled) setFavoriteIds(new Set(ids));
+            })
+            .catch((err) => console.warn("No se pudieron cargar los favoritos:", err));
+          return () => {
+            cancelled = true;
+          };
+        }, [currentUser]);
+
+        const toggleFavorite = async (creature) => {
+          if (!creature) return;
+          if (!currentUser) {
+            showToast("INICIA SESIÓN PARA GUARDAR FAVORITOS", "error");
+            setShowAuthModal(true);
+            return;
+          }
+          const id = creature.id;
+          const wasFavorite = favoriteIds.has(id);
+          // Cambio inmediato en pantalla; si Supabase falla se revierte.
+          const apply = (add) =>
+            setFavoriteIds((prev) => {
+              const next = new Set(prev);
+              add ? next.add(id) : next.delete(id);
+              return next;
+            });
+          apply(!wasFavorite);
+          try {
+            if (wasFavorite) await supaRemoveFavorite(id);
+            else await supaAddFavorite(id);
+            showToast(wasFavorite ? "QUITADO DE FAVORITOS" : "AÑADIDO A FAVORITOS");
+          } catch (err) {
+            apply(wasFavorite);
+            console.error("Error guardando favorito:", err);
+            showToast("NO SE PUDO ACTUALIZAR FAVORITOS", "error");
+          }
+        };
 
         // --- ENLACE DE RECUPERACIÓN DE CONTRASEÑA ---
         // supabaseClient.js captura el evento PASSWORD_RECOVERY al cargar (suele
@@ -5850,6 +5987,7 @@
         const filtered = useMemo(() => {
           let result = creatures.filter((c) => {
             if (c.status === "deleted") return false;
+            if (filterFavorites && !favoriteIds.has(c.id)) return false;
             if (search) {
               const m = c.origen?.mitologia;
               const mythologies = Array.isArray(m) ? m : m ? [m] : [];
@@ -5903,7 +6041,7 @@
             return 0;
           });
           return result;
-        }, [creatures, search, filterMito, filterDanger, filterAbility, sortBy]);
+        }, [creatures, search, filterMito, filterDanger, filterAbility, sortBy, filterFavorites, favoriteIds]);
 
         // En móvil se acumulan resultados ("cargar más"); en escritorio se pagina.
         const currentItems = isMobileLayout
@@ -5956,12 +6094,14 @@
         const activeFilterCount =
           (filterMito ? 1 : 0) +
           (filterDanger ? 1 : 0) +
-          (filterAbility.trim() ? 1 : 0);
+          (filterAbility.trim() ? 1 : 0) +
+          (filterFavorites ? 1 : 0);
         const clearAllFilters = () => {
           setSearch("");
           setFilterMito("");
           setFilterDanger("");
           setFilterAbility("");
+          setFilterFavorites(false);
           setPage(1);
         };
 
@@ -6541,6 +6681,21 @@
                     </div>
 
                     <div className="sidebar-filters">
+                      {currentUser && (
+                        <button
+                          type="button"
+                          className={`favorites-toggle ${filterFavorites ? "active" : ""}`}
+                          aria-pressed={filterFavorites}
+                          onClick={() => {
+                            setFilterFavorites(!filterFavorites);
+                            setPage(1);
+                          }}
+                        >
+                          <Icon name="star" className="w-4 h-4" />
+                          <span>Solo favoritos</span>
+                          <strong>{favoriteIds.size}</strong>
+                        </button>
+                      )}
                       <label className="sidebar-field">
                         <span>Mitología</span>
                         <select
@@ -6719,6 +6874,18 @@
                         )}
                       </div>
                       <div className="results-chips">
+                        {filterFavorites && (
+                          <button
+                            className="filter-chip"
+                            onClick={() => {
+                              setFilterFavorites(false);
+                              setPage(1);
+                            }}
+                            aria-label="Quitar filtro de favoritos"
+                          >
+                            ★ Favoritos <Icon name="x" className="w-3 h-3" />
+                          </button>
+                        )}
                         {search && (
                           <button
                             className="filter-chip"
@@ -6863,6 +7030,11 @@
                                 <div className="absolute top-2 right-2">
                                   <DangerBadge level={c.nivel_peligro} />
                                 </div>
+                                {favoriteIds.has(c.id) && (
+                                  <div className="card-favorite-mark" title="En favoritos" aria-label="En favoritos">
+                                    <Icon name="star" className="w-4 h-4" />
+                                  </div>
+                                )}
                               </div>
                               <div className="dossier-card-title">
                                 <div className="dossier-card-id text-[11px] text-emerald-900 mb-1 font-black tracking-widest">
@@ -6977,7 +7149,7 @@
                   {(search || activeFilterCount > 0) && (
                     <div className="atlas-active-filters md:hidden flex items-center justify-between gap-3 mb-4 border border-emerald-900/50 bg-emerald-950/20 px-3 py-2 text-[11px] uppercase tracking-widest text-emerald-500">
                       <span className="truncate">
-                        Consulta activa: {[search && `"${search}"`, filterMito, filterDanger, filterAbility].filter(Boolean).join(" · ")}
+                        Consulta activa: {[filterFavorites && "★ Favoritos", search && `"${search}"`, filterMito, filterDanger, filterAbility].filter(Boolean).join(" · ")}
                       </span>
                       <button type="button" onClick={clearAllFilters} className="shrink-0 border border-emerald-700 px-2 py-1 font-black text-emerald-400">
                         Limpiar
@@ -7456,15 +7628,13 @@
                         disabled={filtered.length < 2}
                         aria-label="Expediente anterior"
                       >
-                        <Icon name="left" className="w-5 h-5" />
-                        <span>Anterior</span>
+                        <Icon name="left" className="w-6 h-6" />
                       </button>
                       <button
                         onClick={() => shareCreature(selectedCreature)}
                         aria-label="Compartir expediente"
                       >
-                        <Icon name={linkCopied ? "check" : "share"} className="w-5 h-5" />
-                        <span>{linkCopied ? "Copiado" : "Compartir"}</span>
+                        <Icon name={linkCopied ? "check" : "share"} className="w-6 h-6" />
                       </button>
                       <button
                         onClick={() => exportCreatureReport(selectedCreature)}
@@ -7473,17 +7643,15 @@
                       >
                         <Icon
                           name={exportingReport ? "loader" : "download"}
-                          className={exportingReport ? "w-5 h-5 animate-spin" : "w-5 h-5"}
+                          className={exportingReport ? "w-6 h-6 animate-spin" : "w-6 h-6"}
                         />
-                        <span>{exportingReport ? "Generando" : "PDF"}</span>
                       </button>
                       <button
                         onClick={() => navigateCreature("next")}
                         disabled={filtered.length < 2}
                         aria-label="Expediente siguiente"
                       >
-                        <Icon name="right" className="w-5 h-5" />
-                        <span>Siguiente</span>
+                        <Icon name="right" className="w-6 h-6" />
                       </button>
                     </div>
                   )}
@@ -7539,9 +7707,9 @@
                   <div
                     className={`dossier-modal-body w-full md:w-1/2 p-8 md:p-12 md:overflow-y-auto bg-[#030303] flex flex-col gap-6 scrollbar-thin ${declassPhase === 0 ? "opacity-0" : ""} ${selectedCreature.nivel_peligro === "Absoluto" && declassPhase !== 0 ? "modal-absoluto-glitch" : ""}`}
                   >
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-start gap-4">
                       <div
-                        className={declassPhase === 1 ? "declass-field" : ""}
+                        className={`min-w-0 flex-1 ${declassPhase === 1 ? "declass-field" : ""}`}
                         style={
                           declassPhase === 1 ? { animationDelay: "0.3s" } : {}
                         }
@@ -7566,29 +7734,40 @@
                         )}
                         <DangerBadge level={selectedCreature.nivel_peligro} />
                       </div>
-                      <div className="hidden md:flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleFavorite(selectedCreature)}
+                          className={`favorite-btn ${favoriteIds.has(selectedCreature.id) ? "active" : ""}`}
+                          aria-pressed={favoriteIds.has(selectedCreature.id)}
+                          aria-label={favoriteIds.has(selectedCreature.id) ? "Quitar de favoritos" : "Añadir a favoritos"}
+                          title={favoriteIds.has(selectedCreature.id) ? "Quitar de favoritos" : "Añadir a favoritos"}
+                        >
+                          <Icon name="star" className="w-5 h-5" />
+                        </button>
                         <button
                           onClick={() => shareCreature(selectedCreature)}
-                          className="flex items-center gap-2 px-3 py-2 border border-emerald-800 text-emerald-500 text-[11px] font-black uppercase tracking-widest hover:bg-emerald-500 hover:text-black transition-all"
-                          aria-label="Compartir expediente"
+                          className="dossier-icon-btn hidden md:inline-flex"
+                          aria-label={linkCopied ? "Enlace copiado" : "Compartir expediente"}
+                          title={linkCopied ? "Enlace copiado" : "Compartir"}
                         >
-                          <Icon name={linkCopied ? "check" : "share"} className="w-4 h-4" />
-                          {linkCopied ? "Copiado" : "Compartir"}
+                          <Icon name={linkCopied ? "check" : "share"} className="w-5 h-5" />
                         </button>
                         <button
                           onClick={() => exportCreatureReport(selectedCreature)}
                           disabled={exportingReport}
-                          className="flex items-center gap-2 px-3 py-2 border border-emerald-800 text-emerald-500 text-[11px] font-black uppercase tracking-widest hover:bg-emerald-500 hover:text-black transition-all disabled:opacity-40"
+                          className="dossier-icon-btn hidden md:inline-flex"
+                          aria-label={exportingReport ? "Generando PDF" : "Descargar informe PDF"}
+                          title={exportingReport ? "Generando PDF" : "Descargar PDF"}
                         >
-                          <Icon name={exportingReport ? "loader" : "download"} className={exportingReport ? "w-4 h-4 animate-spin" : "w-4 h-4"} />
-                          {exportingReport ? "Generando" : "PDF"}
+                          <Icon name={exportingReport ? "loader" : "download"} className={exportingReport ? "w-5 h-5 animate-spin" : "w-5 h-5"} />
                         </button>
                         <button
                           onClick={() => {
                             setSelectedCreature(null);
                             setDeclassPhase(-1);
                           }}
-                          className="p-2 text-emerald-900 hover:text-red-500 transition-colors"
+                          className="hidden md:block p-2 text-emerald-900 hover:text-red-500 transition-colors"
                           aria-label="Cerrar expediente"
                         >
                           <Icon name="x" className="w-8 h-8" />
@@ -8106,10 +8285,26 @@
                       <option value="peligro_asc">↓ Peligro</option>
                     </select>
                   </div>
+                  {currentUser && (
+                    <button
+                      type="button"
+                      className={`favorites-toggle mt-2 ${filterFavorites ? "active" : ""}`}
+                      aria-pressed={filterFavorites}
+                      onClick={() => {
+                        setFilterFavorites(!filterFavorites);
+                        setPage(1);
+                      }}
+                    >
+                      <Icon name="star" className="w-4 h-4" />
+                      <span>Solo favoritos</span>
+                      <strong>{favoriteIds.size}</strong>
+                    </button>
+                  )}
                   {(search ||
                     filterMito ||
                     filterDanger ||
                     filterAbility ||
+                    filterFavorites ||
                     sortBy !== "nombre") && (
                     <button
                       onClick={() => {
@@ -8117,6 +8312,7 @@
                         setFilterMito("");
                         setFilterDanger("");
                         setFilterAbility("");
+                        setFilterFavorites(false);
                         setSortBy("nombre");
                         setPage(1);
                       }}

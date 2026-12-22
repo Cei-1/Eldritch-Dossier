@@ -82,6 +82,29 @@ async function supaGetProfile(userId) {
   return result.data;
 }
 
+// --- FAVORITOS ---
+// RLS limita cada consulta a los favoritos del usuario con sesión.
+async function supaLoadFavorites() {
+  var result = await window._supabase.from('tb_favorites').select('creature_id');
+  if (result.error) throw result.error;
+  return result.data.map(function (row) { return row.creature_id; });
+}
+
+async function supaAddFavorite(creatureId) {
+  var result = await window._supabase
+    .from('tb_favorites')
+    .upsert({ creature_id: creatureId }, { onConflict: 'user_id,creature_id', ignoreDuplicates: true });
+  if (result.error) throw result.error;
+}
+
+async function supaRemoveFavorite(creatureId) {
+  var result = await window._supabase
+    .from('tb_favorites')
+    .delete()
+    .eq('creature_id', creatureId);
+  if (result.error) throw result.error;
+}
+
 async function supaResetPasswordForEmail(email) {
   // Envía el correo con el enlace que regresa a la raíz del sitio con #type=recovery.
   // Siempre la raíz: una dirección de bestia (/chupacabras) no está en la lista

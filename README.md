@@ -36,7 +36,8 @@ clave `service_role` en el frontend.
 
 1. Crea las tablas y catálogos base.
 2. Ejecuta `database/migrations/001_secure_schema.sql` en Supabase SQL Editor.
-3. Ejecuta `database/migrations/002_creature_locations.sql` para habilitar el atlas con ubicaciones precisas.
+3. Ejecuta `database/migrations/002_creature_locations.sql` para habilitar el atlas con ubicaciones precisas,
+   y después las migraciones siguientes en orden (`007_favorites.sql` crea los favoritos de cada usuario).
 4. Comprueba que los usuarios nuevos reciben el rol `Iniciado`.
 5. Asigna manualmente el rol `Archivista` o `Erudito` únicamente a usuarios de
    confianza.

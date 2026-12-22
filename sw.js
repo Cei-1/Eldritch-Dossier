@@ -1,5 +1,5 @@
-const CACHE_NAME = 'eldritch-shell-v43';
-const RUNTIME_CACHE = 'eldritch-runtime-v43';
+const CACHE_NAME = 'eldritch-shell-v44';
+const RUNTIME_CACHE = 'eldritch-runtime-v44';
 
 const APP_SHELL = [
   './',
