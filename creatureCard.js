@@ -118,11 +118,11 @@ async function createCreatureCard(creature, options) {
   var green = '#10b981';
   var dimGreen = '#065f46';
 
-  // --- Fondo y marco exterior en el color del nivel de peligro ---
+  // --- Fondo y marco exterior: siempre en el verde de la app ---
   var frame = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
-  frame.addColorStop(0, accent);
+  frame.addColorStop(0, '#047857');
   frame.addColorStop(0.5, '#02140d');
-  frame.addColorStop(1, accent);
+  frame.addColorStop(1, '#047857');
   ctx.fillStyle = frame;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 
