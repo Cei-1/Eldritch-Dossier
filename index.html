@@ -90,6 +90,7 @@
     <!-- Supabase SDK & Client -->
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <script src="./supabaseClient.js"></script>
+    <script src="./offlineStore.js"></script>
 
     <!-- Tailwind CSS para el diseño -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1324,189 +1325,6 @@
           ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       }
 
-      /* === AMBIENT AUDIO PROMPT === */
-      @keyframes audioPulse {
-        0%,
-        100% {
-          box-shadow:
-            0 0 15px rgba(16, 185, 129, 0.15),
-            inset 0 0 30px rgba(16, 185, 129, 0.05);
-        }
-
-        50% {
-          box-shadow:
-            0 0 40px rgba(16, 185, 129, 0.3),
-            inset 0 0 50px rgba(16, 185, 129, 0.1);
-        }
-      }
-
-      @keyframes audioWave {
-        0% {
-          transform: scaleY(0.3);
-        }
-
-        25% {
-          transform: scaleY(1);
-        }
-
-        50% {
-          transform: scaleY(0.5);
-        }
-
-        75% {
-          transform: scaleY(0.8);
-        }
-
-        100% {
-          transform: scaleY(0.3);
-        }
-      }
-
-      .audio-prompt-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 400;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: rgba(0, 0, 0, 0.92);
-        backdrop-filter: blur(8px);
-        animation: fade-in 0.4s ease-out;
-      }
-
-      .audio-prompt-box {
-        border: 2px solid rgb(var(--c-e500));
-        background: #000;
-        padding: 2.5rem;
-        max-width: 380px;
-        width: 90%;
-        text-align: center;
-        animation: audioPulse 2s ease-in-out infinite;
-      }
-
-      .audio-wave-bars {
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-        gap: 3px;
-        height: 32px;
-        margin: 1.2rem auto;
-      }
-
-      .audio-wave-bars span {
-        display: block;
-        width: 3px;
-        background: rgb(var(--c-e500));
-        animation: audioWave 0.8s ease-in-out infinite;
-      }
-
-      .audio-wave-bars span:nth-child(1) {
-        height: 60%;
-        animation-delay: 0s;
-      }
-
-      .audio-wave-bars span:nth-child(2) {
-        height: 100%;
-        animation-delay: 0.1s;
-      }
-
-      .audio-wave-bars span:nth-child(3) {
-        height: 40%;
-        animation-delay: 0.2s;
-      }
-
-      .audio-wave-bars span:nth-child(4) {
-        height: 80%;
-        animation-delay: 0.15s;
-      }
-
-      .audio-wave-bars span:nth-child(5) {
-        height: 55%;
-        animation-delay: 0.25s;
-      }
-
-      .audio-wave-bars span:nth-child(6) {
-        height: 90%;
-        animation-delay: 0.05s;
-      }
-
-      .audio-wave-bars span:nth-child(7) {
-        height: 45%;
-        animation-delay: 0.3s;
-      }
-
-      /* Audio toggle button in footer */
-      .audio-toggle-btn {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 10px;
-        border: 1px solid rgb(var(--c-e900));
-        background: transparent;
-        color: rgb(var(--c-e600));
-        font-size: 11px;
-        font-weight: 900;
-        text-transform: uppercase;
-        letter-spacing: 0.15em;
-        font-family: inherit;
-        cursor: pointer;
-        transition: all 0.3s;
-      }
-
-      .audio-toggle-btn:hover {
-        border-color: rgb(var(--c-e500));
-        color: rgb(var(--c-e500));
-      }
-
-      .audio-toggle-btn.active {
-        border-color: rgb(var(--c-e500));
-        color: rgb(var(--c-e500));
-        background: rgb(var(--c-e500) / 0.08);
-      }
-
-      .audio-toggle-btn .audio-bars-mini {
-        display: flex;
-        align-items: flex-end;
-        gap: 1px;
-        height: 10px;
-      }
-
-      .audio-toggle-btn .audio-bars-mini span {
-        display: block;
-        width: 2px;
-        background: currentColor;
-        transition: height 0.3s;
-      }
-
-      .audio-toggle-btn.active .audio-bars-mini span {
-        animation: audioWave 0.8s ease-in-out infinite;
-      }
-
-      .audio-toggle-btn.active .audio-bars-mini span:nth-child(1) {
-        height: 40%;
-        animation-delay: 0s;
-      }
-
-      .audio-toggle-btn.active .audio-bars-mini span:nth-child(2) {
-        height: 100%;
-        animation-delay: 0.1s;
-      }
-
-      .audio-toggle-btn.active .audio-bars-mini span:nth-child(3) {
-        height: 60%;
-        animation-delay: 0.2s;
-      }
-
-      .audio-toggle-btn.active .audio-bars-mini span:nth-child(4) {
-        height: 80%;
-        animation-delay: 0.15s;
-      }
-
-      .audio-toggle-btn:not(.active) .audio-bars-mini span {
-        height: 2px !important;
-        animation: none !important;
-      }
-
       @keyframes fade-in {
         from {
           opacity: 0;
@@ -1814,6 +1632,90 @@
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 10px;
+      }
+
+      /* --- Copia local (sin conexión) --- */
+      .offline-open-btn {
+        position: relative;
+      }
+      .offline-open-btn.has-dot::after {
+        content: "";
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #fbbf24;
+        box-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
+      }
+      .offline-open-mobile {
+        position: absolute;
+        top: calc(12px + env(safe-area-inset-top));
+        right: 14px;
+        z-index: 5;
+        padding: 8px;
+        border: 1px solid rgb(var(--c-e900));
+        color: rgb(var(--c-e600));
+        background: rgba(0, 0, 0, 0.6);
+      }
+      .offline-panel-status {
+        display: grid;
+        gap: 8px;
+        padding: 14px;
+        border: 1px solid rgb(var(--c-e900) / 0.7);
+        background: rgb(var(--c-e950) / 0.25);
+      }
+      .offline-panel-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .offline-panel-row span {
+        color: rgb(var(--c-e700));
+      }
+      .offline-panel-row strong {
+        color: rgb(var(--c-e400));
+      }
+      .offline-panel-note {
+        margin-top: 12px;
+        font-size: 11px;
+        line-height: 1.6;
+        color: rgb(var(--c-e700));
+      }
+      .offline-panel-note.warn {
+        color: #fbbf24;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .offline-progress {
+        margin-top: 14px;
+      }
+      .offline-progress-label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgb(var(--c-e500));
+      }
+      .offline-progress-track {
+        height: 8px;
+        border: 1px solid rgb(var(--c-e800));
+        background: #000;
+      }
+      .offline-progress-bar {
+        height: 100%;
+        background: rgb(var(--c-e500));
+        box-shadow: 0 0 10px rgb(var(--c-e500) / 0.6);
+        transition: width 0.2s;
       }
 
       /* --- Favoritos --- */
@@ -3993,6 +3895,138 @@
       };
 
       // --- CONFIRM DELETE MODAL ---
+      // Fecha legible de la copia local: "22/12/2026 18:40".
+      const formatSnapshotDate = (iso) =>
+        iso
+          ? new Date(iso).toLocaleString("es-MX", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "";
+
+      // Panel de la copia local: descargar, actualizar o borrar.
+      const OfflinePanel = ({
+        snapshot,
+        progress,
+        size,
+        outdated,
+        online,
+        onDownload,
+        onDelete,
+        onClose,
+      }) => {
+        const busy = !!progress;
+        const pct = progress && progress.total
+          ? Math.round((progress.done / progress.total) * 100)
+          : 0;
+        return (
+          <div className="fixed inset-0 z-[400] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="offline-panel-title">
+            <div
+              className="absolute inset-0 bg-black/95 backdrop-blur-md"
+              onClick={busy ? undefined : onClose}
+            ></div>
+            <div className="offline-panel relative w-full max-w-md bg-black border-2 border-emerald-800 p-7 shadow-[0_0_80px_rgba(16,185,129,0.12)]">
+              <div id="offline-panel-title" className="text-[12px] text-emerald-500 font-black uppercase tracking-[0.4em] mb-5 text-center">
+                [ ARCHIVO_SIN_CONEXIÓN ]
+              </div>
+
+              <div className="offline-panel-status">
+                {snapshot ? (
+                  <>
+                    <div className="offline-panel-row">
+                      <span>Copia local</span>
+                      <strong>{formatSnapshotDate(snapshot.savedAt)}</strong>
+                    </div>
+                    <div className="offline-panel-row">
+                      <span>Expedientes</span>
+                      <strong>{snapshot.count}</strong>
+                    </div>
+                    <div className="offline-panel-row">
+                      <span>Imágenes</span>
+                      <strong>
+                        {snapshot.imageCount - snapshot.failedImages}/{snapshot.imageCount}
+                      </strong>
+                    </div>
+                    {size != null && (
+                      <div className="offline-panel-row">
+                        <span>Espacio</span>
+                        <strong>{(size / 1048576).toFixed(1)} MB</strong>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-[12px] text-emerald-700 leading-relaxed">
+                    Aún no hay copia en este dispositivo. Descárgala para consultar
+                    todos los expedientes e imágenes sin internet.
+                  </p>
+                )}
+              </div>
+
+              {outdated && !busy && (
+                <p className="offline-panel-note warn">
+                  Hay cambios en el archivo desde tu última descarga.
+                </p>
+              )}
+
+              {busy && (
+                <div className="offline-progress" aria-live="polite">
+                  <div className="offline-progress-label">
+                    <span>
+                      {progress.phase === "datos" ? "Leyendo expedientes" : "Guardando archivos"}
+                    </span>
+                    <span>{progress.phase === "datos" ? "0%" : `${pct}%`}</span>
+                  </div>
+                  <div className="offline-progress-track">
+                    <div className="offline-progress-bar" style={{ width: `${progress.phase === "datos" ? 3 : pct}%` }}></div>
+                  </div>
+                </div>
+              )}
+
+              <p className="offline-panel-note">
+                La copia solo cambia cuando pulsas el botón. Con conexión la app
+                siempre muestra los datos al día; sin conexión, la última copia.
+              </p>
+
+              <div className="grid gap-3 mt-5 text-[12px] font-black uppercase">
+                <button
+                  onClick={onDownload}
+                  disabled={busy || !online}
+                  className="flex items-center justify-center gap-2 py-3 bg-emerald-500 text-black border border-emerald-500 hover:bg-emerald-400 transition-all disabled:opacity-30 disabled:cursor-not-allowed tracking-[0.2em]"
+                >
+                  <Icon name={busy ? "loader" : "download"} className={busy ? "w-4 h-4 animate-spin" : "w-4 h-4"} />
+                  {busy ? "Descargando..." : snapshot ? "Actualizar copia" : "Descargar todo"}
+                </button>
+                {!online && (
+                  <p className="text-[11px] text-amber-500 text-center tracking-widest">
+                    Sin conexión: no se puede descargar ahora
+                  </p>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={onDelete}
+                    disabled={busy || !snapshot || !online}
+                    title={!online ? "Sin conexión no se puede borrar la copia" : undefined}
+                    className="py-3 border border-red-900 text-red-500 hover:bg-red-600 hover:text-white transition-all disabled:opacity-20 disabled:cursor-not-allowed tracking-[0.15em]"
+                  >
+                    Borrar copia
+                  </button>
+                  <button
+                    onClick={onClose}
+                    disabled={busy}
+                    className="py-3 border border-emerald-900 text-emerald-700 hover:text-emerald-400 transition-colors disabled:opacity-30 tracking-[0.15em]"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
       const ConfirmDeleteModal = ({ creature, onConfirm, onCancel }) => {
         const [inputVal, setInputVal] = useState("");
         const canDelete =
@@ -4894,6 +4928,16 @@
         const [showSettingsModal, setShowSettingsModal] = useState(false);
         const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
         const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+        // Copia local: "live" = datos de Supabase, "local" = copia descargada.
+        const [dataSource, setDataSource] = useState(null);
+        const dataSourceRef = useRef(null);
+        dataSourceRef.current = dataSource;
+        const [offlineSnapshot, setOfflineSnapshot] = useState(null); // { savedAt, count, fingerprint, imageCount }
+        const [liveFingerprint, setLiveFingerprint] = useState(null);
+        const [showOfflinePanel, setShowOfflinePanel] = useState(false);
+        const [offlineProgress, setOfflineProgress] = useState(null); // { phase, done, total }
+        const [offlineSize, setOfflineSize] = useState(null);
+        const [offlineBannerHidden, setOfflineBannerHidden] = useState(false);
         const [showMobileSearch, setShowMobileSearch] = useState(false);
         const lovecraftCounter = useRef(0);
         const [corruptionActive, setCorruptionActive] = useState(false);
@@ -4922,11 +4966,6 @@
         const [logoTapFeedback, setLogoTapFeedback] = useState("");
         const swipeRef = useRef({ startX: 0, startY: 0 });
 
-        // --- AMBIENT AUDIO STATE ---
-        const ambientAudioRef = useRef(null);
-        const [ambientPlaying, setAmbientPlaying] = useState(false);
-        const [showAudioPrompt, setShowAudioPrompt] = useState(false);
-        const audioPromptShown = useRef(false);
         const [showExitConfirm, setShowExitConfirm] = useState(false);
 
         const showToast = (message, type = "success") =>
@@ -5023,17 +5062,34 @@
           try {
             setSyncStatus("Sincronizando...");
 
-            // 1. Cargar criaturas desde Supabase (JOINs relacionales)
-            const data = await supaLoadCreatures();
-            setCreatures(data);
+            const snapshot = await offlineReadSnapshot();
+            setOfflineSnapshot(offlineSnapshotMeta(snapshot));
 
-            // 2. Cargar catálogo de mitologías directamente
+            // Con conexión se lee Supabase; sin conexión (o si Supabase no
+            // responde) se usa la última copia descargada.
+            let data;
+            let myths = [];
             try {
-              const myths = await supaLoadMythologies();
-              setMythologyCatalog(myths);
-            } catch (mythErr) {
-              console.warn("Error cargando catálogo de mitologías:", mythErr);
+              if (!navigator.onLine) throw new Error("Sin conexión");
+              data = await supaLoadCreatures();
+              try {
+                myths = await supaLoadMythologies();
+              } catch (mythErr) {
+                console.warn("Error cargando catálogo de mitologías:", mythErr);
+              }
+            } catch (netErr) {
+              if (!snapshot) throw netErr;
+              console.warn("Usando copia local:", netErr);
+              setCreatures(snapshot.creatures);
+              setMythologyCatalog(snapshot.mythologies || []);
+              setDataSource("local");
+              setSyncStatus("Copia_Local");
+              return;
             }
+            setCreatures(data);
+            if (myths.length) setMythologyCatalog(myths);
+            setLiveFingerprint(offlineFingerprint(data, myths));
+            setDataSource("live");
 
             setSyncStatus("Enlace_Supabase_Activo");
 
@@ -5114,12 +5170,18 @@
       useEffect(() => {
         const goOnline = () => {
             setIsOnline(true);
-            showToast("Conexión restaurada", "success");
+            if (dataSourceRef.current === "local") {
+              // Con conexión de nuevo: volver a los datos de Supabase.
+              manualReloadRef.current?.({ quiet: true });
+              showToast("Conexión restaurada: datos de Supabase", "success");
+            } else {
+              showToast("Conexión restaurada", "success");
+            }
           };
           const goOffline = () => {
             setIsOnline(false);
             showToast(
-              "Modo sin conexión: los cambios están deshabilitados",
+              "Modo sin conexión: edición y favoritos bloqueados",
               "error",
             );
           };
@@ -5170,8 +5232,6 @@
             } else if (showSettingsModal) {
               setShowSettingsModal(false);
               setShowLogoutConfirm(false);
-            } else if (showAudioPrompt) {
-              setShowAudioPrompt(false);
             } else if (showMobileSearch) {
               setShowMobileSearch(false);
             } else if (selectedCreature) {
@@ -5192,7 +5252,7 @@
         }, [
           zoomImage, showExitConfirm, deleteConfirm, saveConfirm,
           showLogoutConfirm, showUpdateKeyModal, showAuthModal,
-          showSettingsModal, showAudioPrompt, showMobileSearch,
+          showSettingsModal, showMobileSearch,
           selectedCreature, view,
         ]);
 
@@ -5232,6 +5292,10 @@
 
         const toggleFavorite = async (creature) => {
           if (!creature) return;
+          if (offlineMode) {
+            showToast("SIN CONEXIÓN: FAVORITOS BLOQUEADOS", "error");
+            return;
+          }
           if (!currentUser) {
             showToast("INICIA SESIÓN PARA GUARDAR FAVORITOS", "error");
             setShowAuthModal(true);
@@ -5276,187 +5340,6 @@
           window._recoveryLinkError = false;
           showToast("ENLACE DE RECUPERACIÓN EXPIRADO: SOLICITA OTRO", "error");
         }, [loading]);
-
-        // --- AMBIENT AUDIO SYSTEM ---
-        // Initializes <audio> element once and manages user preference via localStorage.
-        // On first visit: show a themed prompt. On subsequent visits: auto-play on first interaction.
-        useEffect(() => {
-          if (!ambientAudioRef.current) {
-            const audio = new Audio("./assets/audio/VHS.mp3");
-            audio.loop = false;
-            audio.volume = 0.15;
-            audio.preload = "auto";
-            audio.playsInline = true;
-            audio.setAttribute("playsinline", "");
-            audio.setAttribute("webkit-playsinline", "");
-
-            // Seamless loop via crossfade: start a clone before the track ends
-            const CROSSFADE_TIME = 2; // seconds before end to start fading
-            let crossfading = false;
-
-            audio.addEventListener("timeupdate", () => {
-              if (
-                !crossfading &&
-                audio.duration &&
-                audio.currentTime > audio.duration - CROSSFADE_TIME
-              ) {
-                crossfading = true;
-                // Create a clone that starts from 0
-                const clone = audio.cloneNode();
-                clone.volume = 0;
-                clone.play().catch(() => {});
-
-                // Fade out current, fade in clone
-                const fadeSteps = 20;
-                const fadeInterval = (CROSSFADE_TIME * 1000) / fadeSteps;
-                let step = 0;
-                const targetVol = audio.volume;
-                const fader = setInterval(() => {
-                  step++;
-                  const progress = step / fadeSteps;
-                  clone.volume = targetVol * progress;
-                  audio.volume = targetVol * (1 - progress);
-                  if (step >= fadeSteps) {
-                    clearInterval(fader);
-                    audio.pause();
-                    audio.currentTime = 0;
-                    audio.volume = targetVol;
-                    // Swap: clone becomes the main audio
-                    ambientAudioRef.current = clone;
-                    crossfading = false;
-                    // Attach the same crossfade logic to clone
-                    let cloneCrossfading = false;
-                    clone.addEventListener(
-                      "timeupdate",
-                      function cloneHandler() {
-                        if (
-                          !cloneCrossfading &&
-                          clone.duration &&
-                          clone.currentTime > clone.duration - CROSSFADE_TIME
-                        ) {
-                          cloneCrossfading = true;
-                          clone.removeEventListener("timeupdate", cloneHandler);
-                          // Restart original
-                          audio.currentTime = 0;
-                          audio.volume = 0;
-                          audio.play().catch(() => {});
-                          let s2 = 0;
-                          const f2 = setInterval(() => {
-                            s2++;
-                            const p2 = s2 / fadeSteps;
-                            audio.volume = targetVol * p2;
-                            clone.volume = targetVol * (1 - p2);
-                            if (s2 >= fadeSteps) {
-                              clearInterval(f2);
-                              clone.pause();
-                              clone.currentTime = 0;
-                              clone.volume = targetVol;
-                              ambientAudioRef.current = audio;
-                              crossfading = false;
-                            }
-                          }, fadeInterval);
-                        }
-                      },
-                    );
-                  }
-                }, fadeInterval);
-              }
-            });
-
-            ambientAudioRef.current = audio;
-          }
-
-          const pref = localStorage.getItem("eldritch_ambient_audio");
-
-          if (pref === "enabled") {
-            // User previously accepted — auto-play on first interaction
-            const autoStart = () => {
-              if (ambientAudioRef.current && ambientAudioRef.current.paused) {
-                ambientAudioRef.current
-                  .play()
-                  .then(() => {
-                    setAmbientPlaying(true);
-                  })
-                  .catch(() => {});
-              }
-              document.removeEventListener("click", autoStart, true);
-              document.removeEventListener("touchstart", autoStart, true);
-            };
-            document.addEventListener("click", autoStart, true);
-            document.addEventListener("touchstart", autoStart, true);
-            return () => {
-              document.removeEventListener("click", autoStart, true);
-              document.removeEventListener("touchstart", autoStart, true);
-            };
-          } else if (pref !== "disabled" && !audioPromptShown.current) {
-            // First visit (no preference set) — show prompt after app loads
-            if (!loading) {
-              audioPromptShown.current = true;
-              setShowAudioPrompt(true);
-            }
-          }
-        }, [loading]);
-
-        const startAmbientAudio = () => {
-          const audio = ambientAudioRef.current;
-          if (!audio) return;
-          if (audio.ended) audio.currentTime = 0;
-          audio.muted = false;
-          audio
-            .play()
-            .then(() => {
-              setAmbientPlaying(true);
-              localStorage.setItem("eldritch_ambient_audio", "enabled");
-            })
-            .catch(() => {
-              setAmbientPlaying(false);
-              showToast("El navegador bloqueó el audio. Vuelve a pulsar Activar.", "error");
-            });
-        };
-
-        const handleAudioAccept = () => {
-          setShowAudioPrompt(false);
-          startAmbientAudio();
-        };
-
-        const handleAudioDecline = () => {
-          localStorage.setItem("eldritch_ambient_audio", "disabled");
-          setShowAudioPrompt(false);
-        };
-
-        const toggleAmbientAudio = () => {
-          if (!ambientAudioRef.current) return;
-          if (ambientPlaying) {
-            ambientAudioRef.current.pause();
-            setAmbientPlaying(false);
-            localStorage.setItem("eldritch_ambient_audio", "disabled");
-          } else {
-            startAmbientAudio();
-          }
-        };
-
-        // --- PAUSE AUDIO WHEN TAB IS NOT VISIBLE ---
-        const wasPlayingBeforeHidden = useRef(false);
-        useEffect(() => {
-          const handleVisibility = () => {
-            if (!ambientAudioRef.current) return;
-            if (document.hidden) {
-              // Tab lost focus — remember state and pause
-              wasPlayingBeforeHidden.current = ambientPlaying;
-              if (!ambientAudioRef.current.paused) {
-                ambientAudioRef.current.pause();
-              }
-            } else {
-              // Tab regained focus — resume only if it was playing before
-              if (wasPlayingBeforeHidden.current) {
-                ambientAudioRef.current.play().catch(() => {});
-              }
-            }
-          };
-          document.addEventListener("visibilitychange", handleVisibility);
-          return () =>
-            document.removeEventListener("visibilitychange", handleVisibility);
-        }, [ambientPlaying]);
 
         // --- EASTER EGG: KONAMI CODE (Desktop) ---
         useEffect(() => {
@@ -5595,7 +5478,7 @@
         // --- GUARDAR CRIATURA (Supabase) ---
         const handleSave = (e) => {
           e.preventDefault();
-          if (!navigator.onLine) {
+          if (offlineMode) {
             showToast(
               "FUNCIONES DESHABILITADAS POR FALTA DE CONEXIÓN",
               "error",
@@ -5630,7 +5513,7 @@
 
         // --- ELIMINAR (Supabase) ---
         const handleDelete = (id) => {
-          if (!navigator.onLine) {
+          if (offlineMode) {
             showToast(
               "FUNCIONES DESHABILITADAS POR FALTA DE CONEXIÓN",
               "error",
@@ -5703,14 +5586,32 @@
         };
 
         // --- RECARGAR DESDE SUPABASE ---
-        const manualReload = async () => {
+        const manualReload = async ({ quiet = false } = {}) => {
+          if (!navigator.onLine) {
+            showToast(
+              offlineSnapshot
+                ? "Sin conexión: se muestra la copia local"
+                : "Sin conexión y sin copia local",
+              "error",
+            );
+            return;
+          }
           setSaving(true);
           setSyncStatus("Recargando...");
           try {
             const data = await supaLoadCreatures();
+            let myths = [];
+            try {
+              myths = await supaLoadMythologies();
+            } catch (mythErr) {
+              console.warn("Error cargando catálogo de mitologías:", mythErr);
+            }
             setCreatures(data);
+            if (myths.length) setMythologyCatalog(myths);
+            setLiveFingerprint(offlineFingerprint(data, myths));
+            setDataSource("live");
             setSyncStatus("Enlace_Supabase_Activo");
-            showToast(`✅ ${data.length} criaturas cargadas`);
+            if (!quiet) showToast(`✅ ${data.length} criaturas cargadas`);
           } catch (err) {
             showToast(`Error: ${err.message}`, "error");
             setSyncStatus("Error_Conexión");
@@ -5718,6 +5619,79 @@
             setSaving(false);
           }
         };
+        const manualReloadRef = useRef(null);
+        manualReloadRef.current = manualReload;
+
+        // --- COPIA LOCAL ---
+        // Sin conexión o leyendo la copia local no se puede escribir en Supabase.
+        const offlineMode = !isOnline || dataSource === "local";
+        const canEdit =
+          !!currentUser && (userRole === 1 || userRole === 2) && !offlineMode;
+        // La copia solo se actualiza con el botón; esto solo avisa si quedó atrás.
+        useEffect(() => {
+          if (!offlineMode) setOfflineBannerHidden(false);
+        }, [offlineMode]);
+        const offlineOutdated =
+          !!offlineSnapshot &&
+          !!liveFingerprint &&
+          dataSource === "live" &&
+          offlineSnapshot.fingerprint !== liveFingerprint;
+
+        const refreshOfflineSize = async () => {
+          try {
+            setOfflineSize(await offlineEstimateSize());
+          } catch (_err) {
+            setOfflineSize(null);
+          }
+        };
+        useEffect(() => {
+          if (showOfflinePanel && offlineSnapshot) refreshOfflineSize();
+        }, [showOfflinePanel, offlineSnapshot]);
+
+        const downloadOfflineCopy = async () => {
+          if (!navigator.onLine) {
+            showToast("Necesitas conexión para descargar", "error");
+            return;
+          }
+          setOfflineProgress({ phase: "datos", done: 0, total: 1 });
+          try {
+            const snapshot = await offlineDownloadAll({
+              onProgress: setOfflineProgress,
+            });
+            setOfflineSnapshot(offlineSnapshotMeta(snapshot));
+            setLiveFingerprint(snapshot.fingerprint);
+            localStorage.setItem("eldritch_offline_offered", "1");
+            showToast(
+              snapshot.failedImages
+                ? `Copia guardada (${snapshot.failedImages} imágenes no se pudieron bajar)`
+                : `Copia guardada: ${snapshot.creatures.length} expedientes`,
+              snapshot.failedImages ? "error" : "success",
+            );
+          } catch (err) {
+            console.error("Error descargando copia local:", err);
+            showToast(`No se pudo descargar: ${err.message}`, "error");
+          } finally {
+            setOfflineProgress(null);
+          }
+        };
+
+        const deleteOfflineCopy = async () => {
+          await offlineDeleteAll();
+          setOfflineSnapshot(null);
+          setOfflineSize(null);
+          showToast("Copia local eliminada");
+        };
+
+        // Al abrir la app instalada por primera vez, ofrecer la descarga una vez.
+        useEffect(() => {
+          if (loading || offlineSnapshot || !navigator.onLine) return;
+          const standalone =
+            window.matchMedia?.("(display-mode: standalone)").matches ||
+            window.navigator.standalone === true;
+          if (!standalone || localStorage.getItem("eldritch_offline_offered")) return;
+          localStorage.setItem("eldritch_offline_offered", "1");
+          setShowOfflinePanel(true);
+        }, [loading]);
 
         // --- CATÁLOGO DE MITOLOGÍAS ---
         const allMythologies = useMemo(() => {
@@ -6513,6 +6487,14 @@
             )}
             {rlyehActive && <RlyehOverlay />}
             <header className="app-header relative z-[110] pt-8 pb-5 border-b border-emerald-900/40 px-6 bg-black/60 backdrop-blur-md">
+              <button
+                onClick={() => setShowOfflinePanel(true)}
+                className={`offline-open-btn offline-open-mobile md:hidden ${offlineOutdated || offlineMode ? "has-dot" : ""}`}
+                title="Archivo sin conexión"
+                aria-label="Archivo sin conexión"
+              >
+                <Icon name="download" className="w-5 h-5" />
+              </button>
               <div className="header-inner mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
                 <div
                   onClick={() => {
@@ -6551,9 +6533,7 @@
                   >
                     <Icon name="map" /> Atlas
                   </button>
-                  {currentUser &&
-                    userRole &&
-                    (userRole === 1 || userRole === 2) && (
+                  {canEdit && (
                       <button
                         onClick={() => openEditor()}
                         className={`px-4 py-2 border text-[12px] font-bold uppercase flex items-center gap-2 transition-all ${view === "editor" ? "bg-emerald-500 text-black border-emerald-500" : "border-emerald-900 text-emerald-900 hover:text-emerald-500"}`}
@@ -6562,7 +6542,15 @@
                       </button>
                     )}
                   <button
-                    onClick={manualReload}
+                    onClick={() => setShowOfflinePanel(true)}
+                    className={`offline-open-btn p-2 border border-emerald-900 text-emerald-900 hover:text-emerald-500 hover:border-emerald-500 transition-colors ${offlineOutdated || offlineMode ? "has-dot" : ""}`}
+                    title="Archivo sin conexión"
+                    aria-label="Archivo sin conexión"
+                  >
+                    <Icon name="download" />
+                  </button>
+                  <button
+                    onClick={() => manualReload()}
                     disabled={saving}
                     className="p-2 border border-emerald-900 text-emerald-900 hover:text-emerald-500 hover:border-emerald-500 transition-colors disabled:opacity-30"
                   >
@@ -6596,13 +6584,23 @@
               </div>
             </header>
 
-            {!isOnline && (
+            {offlineMode && !offlineBannerHidden && (
               <div
                 role="status"
-                className="relative z-20 bg-amber-950/40 border-b border-amber-700/50 p-3 text-center text-[12px] font-bold text-amber-400 uppercase tracking-widest"
+                className="offline-banner relative z-20 bg-amber-950/40 border-b border-amber-700/50 py-2 pl-4 pr-12 text-center text-[12px] font-bold text-amber-400 uppercase tracking-widest"
               >
-                [ MODO_OFFLINE ] Expedientes disponibles en caché · edición
-                deshabilitada
+                [ MODO_OFFLINE ]
+                {offlineSnapshot &&
+                  ` · Actualizado ${formatSnapshotDate(offlineSnapshot.savedAt)}`}
+                <button
+                  type="button"
+                  onClick={() => setOfflineBannerHidden(true)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-amber-600 hover:text-amber-300 transition-colors"
+                  aria-label="Ocultar aviso de modo offline"
+                  title="Ocultar"
+                >
+                  <Icon name="x" className="w-4 h-4" />
+                </button>
               </div>
             )}
 
@@ -7501,6 +7499,19 @@
               </div>
             )}
 
+            {showOfflinePanel && (
+              <OfflinePanel
+                snapshot={offlineSnapshot}
+                progress={offlineProgress}
+                size={offlineSize}
+                outdated={offlineOutdated}
+                online={isOnline}
+                onDownload={downloadOfflineCopy}
+                onDelete={deleteOfflineCopy}
+                onClose={() => setShowOfflinePanel(false)}
+              />
+            )}
+
             {/* === CONFIRM DELETE MODAL === */}
             {deleteConfirm && (
               <ConfirmDeleteModal
@@ -7932,9 +7943,7 @@
                       <Icon name={exportingReport ? "loader" : "download"} className={exportingReport ? "w-4 h-4 animate-spin" : "w-4 h-4"} />
                       {exportingReport ? "Generando informe" : "Descargar informe PDF"}
                     </button>
-                    {currentUser &&
-                      userRole &&
-                      (userRole === 1 || userRole === 2) && (
+                    {canEdit && (
                         <div
                           className={`pt-10 grid ${userRole === 1 ? "grid-cols-2" : "grid-cols-1"} gap-4 pb-4 ${declassPhase === 1 ? "declass-field" : ""}`}
                           style={
@@ -8006,33 +8015,6 @@
                               ? "Erudito"
                               : "Iniciado"}
                         </div>
-                      </div>
-                    </div>
-
-                    <div className="sm:hidden border border-emerald-950 bg-emerald-950/10 p-4">
-                      <div className="flex items-center justify-between gap-4">
-                        <div>
-                          <div className="text-[11px] text-emerald-900 uppercase font-black tracking-[0.25em]">
-                            Audio ambiental
-                          </div>
-                          <div
-                            className={`text-[12px] mt-2 font-black uppercase tracking-widest ${ambientPlaying ? "text-emerald-400" : "text-emerald-800"}`}
-                          >
-                            {ambientPlaying ? "Reproduciendo" : "Silenciado"}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={toggleAmbientAudio}
-                          className={`min-w-[96px] py-3 border text-[11px] font-black uppercase tracking-widest transition-all ${
-                            ambientPlaying
-                              ? "border-emerald-500 bg-emerald-500 text-black"
-                              : "border-emerald-900 text-emerald-700 hover:border-emerald-500 hover:text-emerald-400"
-                          }`}
-                          aria-pressed={ambientPlaying}
-                        >
-                          {ambientPlaying ? "Apagar" : "Activar"}
-                        </button>
                       </div>
                     </div>
 
@@ -8118,47 +8100,6 @@
                 <option key={ability} value={ability} />
               ))}
             </datalist>
-
-            {/* === AUDIO PROMPT (first visit) === */}
-            {showAudioPrompt && (
-              <div className="audio-prompt-overlay">
-                <div className="audio-prompt-box">
-                  <div className="text-[12px] text-emerald-950 font-black uppercase tracking-[0.5em] mb-3">
-                    [ Sistema_Audio ]
-                  </div>
-                  <div className="audio-wave-bars">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                  <h3 className="text-lg font-black uppercase tracking-tighter italic text-emerald-500 mb-2">
-                    Audio Ambiental
-                  </h3>
-                  <p className="text-[12px] text-emerald-800 font-black uppercase tracking-widest mb-6 leading-relaxed">
-                    ¿Activar audio ambiental para mejorar la experiencia de
-                    inmersión?
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={handleAudioDecline}
-                      className="py-3 border border-emerald-900 text-emerald-900 hover:text-red-500 hover:border-red-500 text-[12px] font-black uppercase tracking-widest transition-all"
-                    >
-                      Silencio
-                    </button>
-                    <button
-                      onClick={handleAudioAccept}
-                      className="py-3 bg-emerald-500 text-black font-black uppercase text-[12px] tracking-[0.2em] hover:bg-white transition-all"
-                    >
-                      ▶ Activar
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {showMobileSearch && (
               <>
@@ -8371,7 +8312,7 @@
                 Eldritch_Dossier // V6.0_Supabase
               </div>
               <nav
-                className={`mobile-command-bar ${currentUser && (userRole === 1 || userRole === 2) ? "has-register" : ""}`}
+                className={`mobile-command-bar ${canEdit ? "has-register" : ""}`}
                 aria-label="Navegación móvil"
               >
                 <button
@@ -8406,7 +8347,7 @@
                 >
                   <Icon name="map" /> Atlas
                 </button>
-                {currentUser && (userRole === 1 || userRole === 2) && (
+                {canEdit && (
                   <button
                     className={view === "editor" ? "active" : ""}
                     onClick={() => {
@@ -8430,23 +8371,6 @@
                 </button>
               </nav>
               <div className="desktop-status flex items-center gap-4">
-                <button
-                  onClick={toggleAmbientAudio}
-                  className={`audio-toggle-btn ${ambientPlaying ? "active" : ""}`}
-                  title={
-                    ambientPlaying
-                      ? "Silenciar audio ambiental"
-                      : "Activar audio ambiental"
-                  }
-                >
-                  <div className="audio-bars-mini">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                  {ambientPlaying ? "ON" : "OFF"}
-                </button>
                 <div className="animate-pulse flex items-center gap-3">
                   <div
                     className={`w-1.5 h-1.5 rounded-full shadow-[0_0_5px_#10b981] ${creatures.length > 0 ? "bg-emerald-500" : "bg-red-600 animate-ping"}`}

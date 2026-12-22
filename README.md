@@ -18,8 +18,11 @@ mitológicas con una interfaz inspirada en terminales CRT.
   (lectura).
 - Catálogos relacionales de culturas, mitologías, etiquetas, habilidades y
   niveles de peligro.
-- PWA instalable con acceso offline de solo lectura a recursos previamente
-  visitados.
+- PWA instalable con modo sin conexión: el botón "Archivo sin conexión" descarga
+  todos los expedientes, imágenes y librerías (`offlineStore.js`). Con conexión
+  se leen los datos de Supabase; sin conexión, la última copia descargada, que
+  solo cambia al pulsar el botón. Sin conexión la edición y los favoritos se
+  bloquean.
 - Interfaz adaptable a móvil y preferencias de movimiento reducido.
 
 ## Arquitectura

@@ -1,10 +1,14 @@
-const CACHE_NAME = 'eldritch-shell-v44';
-const RUNTIME_CACHE = 'eldritch-runtime-v44';
+const CACHE_NAME = 'eldritch-shell-v46';
+const RUNTIME_CACHE = 'eldritch-runtime-v46';
+// Copia local que el usuario descarga desde la app (offlineStore.js). No lleva
+// versión: solo cambia cuando el usuario pulsa Descargar o Borrar copia.
+const OFFLINE_CACHE = 'eldritch-offline';
 
 const APP_SHELL = [
   './',
   './index.html',
   './supabaseClient.js',
+  './offlineStore.js',
   './manifest.json',
   './logo.png',
   './icon-192x192.png',
@@ -13,7 +17,6 @@ const APP_SHELL = [
   './assets/icons/icon-maskable-512x512.png',
   './assets/screenshots/explorador-desktop.png',
   './assets/screenshots/explorador-mobile.png',
-  './assets/audio/VHS.mp3',
   './assets/audio/Glitch.mp3',
   './assets/audio/Tormenta.mp3',
   './assets/audio/Interferencia.mp3'
@@ -29,7 +32,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((names) => Promise.all(
         names
-          .filter((name) => name !== CACHE_NAME && name !== RUNTIME_CACHE)
+          .filter((name) => name !== CACHE_NAME && name !== RUNTIME_CACHE && !name.startsWith(OFFLINE_CACHE))
           .map((name) => caches.delete(name))
       ))
       .then(() => self.clients.claim())
@@ -86,6 +89,12 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+  // Descarga de la copia local (offlineStore.js): siempre desde la red y sin
+  // guardarla en las cachés del service worker.
+  if (url.searchParams.has('__offline')) {
+    event.respondWith(fetch(request));
+    return;
+  }
   // Imágenes del bucket público: nombres únicos e inmutables, se sirven desde
   // caché para ahorrar transferencia de Supabase y verse sin conexión.
   if (isSupabaseRequest(url) && url.pathname.includes('/storage/v1/object/public/')) {
@@ -113,7 +122,7 @@ self.addEventListener('fetch', (event) => {
 
   // El cliente de Supabase define la forma de los expedientes. Debe cargarse
   // primero desde red para que las nuevas columnas estén disponibles de inmediato.
-  if (url.pathname.endsWith('/supabaseClient.js')) {
+  if (url.pathname.endsWith('/supabaseClient.js') || url.pathname.endsWith('/offlineStore.js')) {
     event.respondWith(networkFirst(request));
     return;
   }
