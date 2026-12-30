@@ -1,5 +1,5 @@
-const CACHE_NAME = 'eldritch-shell-v48';
-const RUNTIME_CACHE = 'eldritch-runtime-v48';
+const CACHE_NAME = 'eldritch-shell-v49';
+const RUNTIME_CACHE = 'eldritch-runtime-v49';
 // Copia local que el usuario descarga desde la app (offlineStore.js). No lleva
 // versión: solo cambia cuando el usuario pulsa Descargar o Borrar copia.
 const OFFLINE_CACHE = 'eldritch-offline';

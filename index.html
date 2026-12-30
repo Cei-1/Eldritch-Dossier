@@ -1880,7 +1880,7 @@
       }
 
       .sidebar-field input::placeholder,
-      .mobile-filter-select::placeholder,
+      .mobile-search-sheet input::placeholder,
       .atlas-filters input::placeholder {
         color: rgb(var(--c-e600));
       }
@@ -2800,15 +2800,17 @@
           background: rgb(var(--c-e950) / 0.4);
         }
 
+        /* Panel de filtros: cabecera y pie fijos, el centro se desplaza */
         .mobile-search-sheet {
-          display: block;
+          display: flex;
+          flex-direction: column;
           position: fixed;
-          z-index: 119;
-          left: 10px;
-          right: 10px;
-          bottom: calc(72px + env(safe-area-inset-bottom));
-          padding: 16px;
-          border: 1px solid rgb(var(--c-e700) / 0.8);
+          z-index: 125;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          max-height: 88vh;
+          max-height: 88dvh;
           border-top: 2px solid rgb(var(--c-e400));
           background:
             linear-gradient(
@@ -2821,6 +2823,193 @@
             0 -18px 60px rgba(0, 0, 0, 0.88),
             0 0 35px rgb(var(--c-e950) / 0.45);
           animation: mobileSearchIn 180ms ease-out both;
+        }
+
+        /* Alto fijo: la lista no salta al ir escribiendo */
+        .mobile-search-sheet.is-picker {
+          height: 88vh;
+          height: 88dvh;
+        }
+
+        .mobile-sheet-head {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 16px 8px 8px 16px;
+        }
+
+        .mobile-search-sheet.is-picker .mobile-sheet-head {
+          padding-left: 6px;
+        }
+
+        .mobile-sheet-title {
+          flex: 1;
+          min-width: 0;
+          color: rgb(var(--c-e400));
+          font-size: 14px;
+          font-weight: 900;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+        }
+
+        .mobile-sheet-icon-btn {
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+          width: 44px;
+          height: 44px;
+          color: rgb(var(--c-e500));
+        }
+
+        .mobile-sheet-search {
+          position: relative;
+          margin: 0 16px 12px;
+        }
+
+        .mobile-sheet-search > svg {
+          position: absolute;
+          left: 14px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: rgb(var(--c-e600));
+          pointer-events: none;
+        }
+
+        .mobile-sheet-search > button {
+          position: absolute;
+          right: 2px;
+          top: 50%;
+          transform: translateY(-50%);
+        }
+
+        .mobile-sheet-body {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          padding: 4px 16px 18px;
+        }
+
+        .mobile-filter-label {
+          margin: 16px 0 8px;
+          color: rgb(var(--c-e600));
+          font-size: 11px;
+          font-weight: 900;
+          letter-spacing: 0.2em;
+          text-transform: uppercase;
+        }
+
+        .mobile-filter-label:first-child {
+          margin-top: 0;
+        }
+
+        .mobile-option-chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .mobile-option-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 44px;
+          padding: 0 12px;
+          border: 1px solid rgb(var(--c-e900));
+          color: rgb(var(--c-e500));
+          font-size: 13px;
+          font-weight: 700;
+        }
+
+        .mobile-option-chip i {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: rgb(var(--lvl));
+        }
+
+        .mobile-option-chip small {
+          color: rgb(var(--c-e600));
+          font-size: 11px;
+        }
+
+        .mobile-option-chip[aria-pressed="true"] {
+          border-color: rgb(var(--lvl, var(--c-e400)));
+          background: rgb(var(--lvl, var(--c-e500)) / 0.18);
+          color: rgb(var(--c-e300));
+        }
+
+        .mobile-option-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          width: 100%;
+          min-height: 48px;
+          padding: 8px 12px;
+          color: rgb(var(--c-e500));
+          font-size: 14px;
+          font-weight: 700;
+          text-align: left;
+        }
+
+        .mobile-option-row > span:first-child {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .mobile-option-row small {
+          color: rgb(var(--c-e600));
+          font-size: 12px;
+        }
+
+        .mobile-option-row.is-field {
+          border: 1px solid rgb(var(--c-e900));
+        }
+
+        .mobile-option-list .mobile-option-row {
+          border-bottom: 1px solid rgb(var(--c-e950));
+        }
+
+        .mobile-option-row.active {
+          border-color: rgb(var(--c-e400));
+          background: rgb(var(--c-e500) / 0.12);
+          color: rgb(var(--c-e300));
+        }
+
+        .mobile-search-sheet .favorites-toggle {
+          min-height: 48px;
+          margin-top: 16px;
+        }
+
+        .mobile-sheet-foot {
+          display: flex;
+          gap: 8px;
+          padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+          border-top: 1px solid rgb(var(--c-e900));
+          background: #000;
+        }
+
+        .mobile-sheet-foot button {
+          min-height: 48px;
+          padding: 0 16px;
+          border: 1px solid rgb(var(--c-e800));
+          color: rgb(var(--c-e500));
+          font-size: 12px;
+          font-weight: 900;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+        }
+
+        .mobile-sheet-foot button:disabled {
+          opacity: 0.35;
+        }
+
+        .mobile-sheet-foot .is-primary {
+          flex: 1;
+          border-color: rgb(var(--c-e500));
+          background: rgb(var(--c-e500));
+          color: #000;
         }
 
         .mobile-search-sheet::before {
@@ -2837,39 +3026,18 @@
         .mobile-search-sheet input {
           width: 100%;
           min-height: 48px;
-          padding: 0 42px 0 40px;
+          padding: 0 46px 0 42px;
           border: 1px solid rgb(var(--c-e800));
           background: rgba(0, 0, 0, 0.82);
           color: rgb(var(--c-e400));
-          font-size: 13px;
-          font-weight: 800;
-          text-transform: uppercase;
+          font-size: 16px; /* con menos, iOS hace zoom al enfocar */
+          font-weight: 700;
           outline: none;
         }
 
         .mobile-search-sheet input:focus {
           border-color: rgb(var(--c-e400));
           box-shadow: 0 0 0 3px rgb(var(--c-e500) / 0.1);
-        }
-
-        .mobile-filter-select {
-          width: 100%;
-          min-width: 0;
-          min-height: 42px;
-          padding: 0 8px;
-          border: 1px solid rgb(var(--c-e900) / 0.7);
-          color: rgb(var(--c-e500));
-          background: #000;
-          font-size: 11px;
-          font-weight: 900;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          outline: none;
-        }
-
-        .mobile-filter-select:focus {
-          border-color: rgb(var(--c-e500));
-          box-shadow: 0 0 0 2px rgb(var(--c-e500) / 0.1);
         }
 
         @keyframes mobileSearchIn {
@@ -5045,6 +5213,15 @@
         const [shareCard, setShareCard] = useState(null);
         const shareRequest = useRef(0);
         const [showMobileSearch, setShowMobileSearch] = useState(false);
+        // Dentro del panel móvil: lista de mitologías y su buscador.
+        const [showMythPicker, setShowMythPicker] = useState(false);
+        const [mythQuery, setMythQuery] = useState("");
+        useEffect(() => {
+          if (!showMobileSearch) setShowMythPicker(false);
+        }, [showMobileSearch]);
+        useEffect(() => {
+          if (!showMythPicker) setMythQuery("");
+        }, [showMythPicker]);
         const lovecraftCounter = useRef(0);
         const [corruptionActive, setCorruptionActive] = useState(false);
         const [forbiddenTerm, setForbiddenTerm] = useState(null);
@@ -5335,6 +5512,8 @@
             } else if (showSettingsModal) {
               setShowSettingsModal(false);
               setShowLogoutConfirm(false);
+            } else if (showMobileSearch && showMythPicker) {
+              setShowMythPicker(false);
             } else if (showMobileSearch) {
               setShowMobileSearch(false);
             } else if (selectedCreature) {
@@ -5355,7 +5534,7 @@
         }, [
           zoomImage, showExitConfirm, deleteConfirm, saveConfirm,
           showLogoutConfirm, showUpdateKeyModal, showAuthModal,
-          showSettingsModal, showMobileSearch,
+          showSettingsModal, showMobileSearch, showMythPicker,
           selectedCreature, view, shareCard,
         ]);
 
@@ -6182,6 +6361,26 @@
           });
           return counts;
         }, [creatures]);
+
+        const mythCounts = useMemo(() => {
+          const counts = {};
+          creatures.forEach((c) => {
+            if (c.status === "deleted") return;
+            const m = c.origen?.mitologia;
+            new Set(Array.isArray(m) ? m : m ? [m] : []).forEach((v) => {
+              counts[v] = (counts[v] || 0) + 1;
+            });
+          });
+          return counts;
+        }, [creatures]);
+        // Opciones del panel móvil: solo las que tienen expedientes.
+        const mythOptions = useMemo(() => {
+          const fold = (v) => String(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+          const query = fold(mythQuery.trim());
+          return allMythologies.filter(
+            (m) => (mythCounts[m] || m === filterMito) && fold(m).includes(query),
+          );
+        }, [allMythologies, mythCounts, mythQuery, filterMito]);
 
         const activeFilterCount =
           (filterMito ? 1 : 0) +
@@ -8260,151 +8459,230 @@
             {showMobileSearch && (
               <>
                 <button
-                  className="fixed inset-0 z-[118] bg-black/55 sm:hidden"
+                  className="fixed inset-0 z-[124] bg-black/70 sm:hidden"
+                  style={{ touchAction: "none" }}
                   onClick={() => setShowMobileSearch(false)}
                   aria-label="Cerrar búsqueda móvil"
                 />
-                <section
-                  className="mobile-search-sheet sm:hidden"
-                  aria-label={view === "atlas" ? "Filtros rápidos del atlas" : "Búsqueda rápida"}
-                >
-                  <div className="flex items-center justify-between mt-2 mb-3">
-                    <div>
-                      <div className="text-[11px] text-emerald-800 font-black tracking-[0.28em] uppercase">
-                        {view === "atlas" ? "Consulta del atlas" : "Consulta rápida"}
-                      </div>
-                      <div className="text-[12px] text-emerald-400 font-black uppercase mt-1">
-                        {filtered.length} expediente
-                        {filtered.length === 1 ? "" : "s"}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setShowMobileSearch(false)}
-                      className="p-2 text-emerald-700 hover:text-red-400"
-                      aria-label="Cerrar panel de búsqueda"
-                    >
-                      <Icon name="x" />
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <Icon
-                      name="search"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-700"
-                    />
-                    <input
-                      autoFocus
-                      type="search"
-                      value={search}
-                      placeholder="NOMBRE, ID O APODO..."
-                      onChange={(e) => {
-                        setSearch(e.target.value);
-                        setPage(1);
-                      }}
-                    />
-                    {search && (
+                {showMythPicker ? (
+                  <section
+                    key="mitologia"
+                    className="mobile-search-sheet is-picker sm:hidden"
+                    role="dialog"
+                    aria-label="Elegir mitología"
+                  >
+                    <div className="mobile-sheet-head">
                       <button
-                        onClick={() => setSearch("")}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-800 hover:text-white"
-                        aria-label="Limpiar búsqueda"
+                        type="button"
+                        className="mobile-sheet-icon-btn"
+                        onClick={() => setShowMythPicker(false)}
+                        aria-label="Volver a los filtros"
                       >
-                        <Icon name="x" />
+                        <Icon name="left" className="w-5 h-5" />
                       </button>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 mt-3">
-                    <select
-                      className="mobile-filter-select"
-                      aria-label="Filtrar por mitología"
-                      value={filterMito}
-                      onChange={(e) => {
-                        setFilterMito(e.target.value);
-                        setPage(1);
-                      }}
+                      <div className="mobile-sheet-title">Mitología</div>
+                    </div>
+                    <div className="mobile-sheet-search">
+                      <Icon name="search" />
+                      <input
+                        type="search"
+                        enterKeyHint="done"
+                        value={mythQuery}
+                        placeholder="Buscar mitología..."
+                        aria-label="Buscar mitología"
+                        onChange={(e) => setMythQuery(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                      />
+                      {mythQuery && (
+                        <button
+                          type="button"
+                          className="mobile-sheet-icon-btn"
+                          onClick={() => setMythQuery("")}
+                          aria-label="Limpiar búsqueda de mitología"
+                        >
+                          <Icon name="x" />
+                        </button>
+                      )}
+                    </div>
+                    {/* Al desplazar la lista se oculta el teclado */}
+                    <div
+                      className="mobile-sheet-body mobile-option-list"
+                      onTouchMove={() => document.activeElement?.blur()}
                     >
-                      <option value="">Mitología</option>
-                      {allMythologies.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
+                      {(mythQuery ? mythOptions : ["", ...mythOptions]).map((m) => (
+                        <button
+                          key={m || "todas"}
+                          type="button"
+                          className={`mobile-option-row ${filterMito === m ? "active" : ""}`}
+                          aria-pressed={filterMito === m}
+                          onClick={() => {
+                            setFilterMito(m);
+                            setPage(1);
+                            setShowMythPicker(false);
+                          }}
+                        >
+                          <span>{m || "Todas"}</span>
+                          {filterMito === m && <Icon name="check" />}
+                          {m && <small>{mythCounts[m] || 0}</small>}
+                        </button>
                       ))}
-                    </select>
-                    <select
-                      className="mobile-filter-select"
-                      aria-label="Filtrar por nivel de peligro"
-                      value={filterDanger}
-                      onChange={(e) => {
-                        setFilterDanger(e.target.value);
-                        setPage(1);
-                      }}
+                      {mythOptions.length === 0 && (
+                        <div className="mobile-filter-label">Sin coincidencias</div>
+                      )}
+                    </div>
+                  </section>
+                ) : (
+                  <section
+                    key="filtros"
+                    className="mobile-search-sheet sm:hidden"
+                    role="dialog"
+                    aria-label={view === "atlas" ? "Filtros del atlas" : "Búsqueda y filtros"}
+                  >
+                    <div className="mobile-sheet-head">
+                      <div className="mobile-sheet-title">
+                        {view === "atlas" ? "Filtrar atlas" : "Buscar y filtrar"}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowMobileSearch(false)}
+                        className="mobile-sheet-icon-btn"
+                        aria-label="Cerrar panel de búsqueda"
+                      >
+                        <Icon name="x" className="w-5 h-5" />
+                      </button>
+                    </div>
+                    {/* Sin autoFocus: el teclado taparía los filtros */}
+                    <div className="mobile-sheet-search">
+                      <Icon name="search" />
+                      <input
+                        type="search"
+                        enterKeyHint="search"
+                        value={search}
+                        placeholder="Nombre, ID o apodo..."
+                        aria-label="Buscar por nombre, ID o apodo"
+                        onChange={(e) => {
+                          setSearch(e.target.value);
+                          setPage(1);
+                        }}
+                        onKeyDown={(e) => e.key === "Enter" && setShowMobileSearch(false)}
+                      />
+                      {search && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearch("");
+                            setPage(1);
+                          }}
+                          className="mobile-sheet-icon-btn"
+                          aria-label="Limpiar búsqueda"
+                        >
+                          <Icon name="x" />
+                        </button>
+                      )}
+                    </div>
+                    <div
+                      className="mobile-sheet-body"
+                      onTouchMove={() => document.activeElement?.blur()}
                     >
-                      <option value="">Nivel</option>
-                      {[
-                        "Insignificante",
-                        "Inofensivo",
-                        "Neutral",
-                        "Bajo",
-                        "Medio",
-                        "Alto",
-                        "Muy Alto",
-                        "Extremo",
-                        "Absoluto",
-                      ].map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      className="mobile-filter-select col-span-2"
-                      aria-label="Ordenar expedientes"
-                      value={sortBy}
-                      onChange={(e) => {
-                        setSortBy(e.target.value);
-                        setPage(1);
-                      }}
-                    >
-                      <option value="nombre">A → Z</option>
-                      <option value="reciente">Reciente</option>
-                      <option value="antiguo">Antiguo</option>
-                      <option value="peligro_desc">↑ Peligro</option>
-                      <option value="peligro_asc">↓ Peligro</option>
-                    </select>
-                  </div>
-                  {currentUser && (
-                    <button
-                      type="button"
-                      className={`favorites-toggle mt-2 ${filterFavorites ? "active" : ""}`}
-                      aria-pressed={filterFavorites}
-                      onClick={() => {
-                        setFilterFavorites(!filterFavorites);
-                        setPage(1);
-                      }}
-                    >
-                      <Icon name="star" className="w-4 h-4" />
-                      <span>Solo favoritos</span>
-                      <strong>{favoriteIds.size}</strong>
-                    </button>
-                  )}
-                  {(search ||
-                    filterMito ||
-                    filterDanger ||
-                    filterFavorites ||
-                    sortBy !== "nombre") && (
-                    <button
-                      onClick={() => {
-                        setSearch("");
-                        setFilterMito("");
-                        setFilterDanger("");
-                        setFilterFavorites(false);
-                        setSortBy("nombre");
-                        setPage(1);
-                      }}
-                      className="w-full mt-3 py-2 text-[11px] text-emerald-800 border border-emerald-950 uppercase font-black tracking-[0.2em]"
-                    >
-                      Limpiar consulta
-                    </button>
-                  )}
-                </section>
+                      <div className="mobile-filter-label">Mitología</div>
+                      <button
+                        type="button"
+                        className={`mobile-option-row is-field ${filterMito ? "active" : ""}`}
+                        onClick={() => setShowMythPicker(true)}
+                      >
+                        <span>{filterMito || "Todas"}</span>
+                        <Icon name="right" />
+                      </button>
+
+                      <div className="mobile-filter-label">Nivel de peligro</div>
+                      <div className="mobile-option-chips">
+                        {DANGER_LEVELS.filter((d) => dangerCounts[d] || d === filterDanger).map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            className="mobile-option-chip"
+                            data-level={d}
+                            aria-pressed={filterDanger === d}
+                            onClick={() => {
+                              setFilterDanger(filterDanger === d ? "" : d);
+                              setPage(1);
+                            }}
+                          >
+                            <i aria-hidden="true"></i>
+                            {d}
+                            <small>{dangerCounts[d] || 0}</small>
+                          </button>
+                        ))}
+                      </div>
+
+                      {view !== "atlas" && (
+                        <>
+                          <div className="mobile-filter-label">Ordenar por</div>
+                          <div className="mobile-option-chips">
+                            {[
+                              ["nombre", "A → Z"],
+                              ["reciente", "Más recientes"],
+                              ["antiguo", "Más antiguos"],
+                              ["peligro_desc", "Más peligrosos"],
+                              ["peligro_asc", "Menos peligrosos"],
+                            ].map(([value, label]) => (
+                              <button
+                                key={value}
+                                type="button"
+                                className="mobile-option-chip"
+                                aria-pressed={sortBy === value}
+                                onClick={() => {
+                                  setSortBy(value);
+                                  setPage(1);
+                                }}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+
+                      {currentUser && (
+                        <button
+                          type="button"
+                          className={`favorites-toggle ${filterFavorites ? "active" : ""}`}
+                          aria-pressed={filterFavorites}
+                          onClick={() => {
+                            setFilterFavorites(!filterFavorites);
+                            setPage(1);
+                          }}
+                        >
+                          <Icon name="star" className="w-4 h-4" />
+                          <span>Solo favoritos</span>
+                          <strong>{favoriteIds.size}</strong>
+                        </button>
+                      )}
+                    </div>
+                    <div className="mobile-sheet-foot">
+                      <button
+                        type="button"
+                        disabled={!search && activeFilterCount === 0 && sortBy === "nombre"}
+                        onClick={() => {
+                          clearAllFilters();
+                          setSortBy("nombre");
+                        }}
+                      >
+                        Limpiar
+                      </button>
+                      <button
+                        type="button"
+                        className="is-primary"
+                        aria-live="polite"
+                        onClick={() => setShowMobileSearch(false)}
+                      >
+                        {filtered.length === 0
+                          ? "Sin resultados"
+                          : `Ver ${filtered.length} expediente${filtered.length === 1 ? "" : "s"}`}
+                      </button>
+                    </div>
+                  </section>
+                )}
               </>
             )}
 
